@@ -42,8 +42,9 @@ model Packet {
   createdAt               DateTime     @default(now()) @map("created_at")
   updatedAt               DateTime?    @updatedAt @map("updated_at")
 
-  deliverer   User?       @relation(fields: [delivererId], references: [id])
-  destination Destination @relation(fields: [destinationId], references: [id])
+  deliverer     User?          @relation(fields: [delivererId], references: [id])
+  destination   Destination    @relation(fields: [destinationId], references: [id])
+  notifications Notification[]
 
   @@map("packets")
 }
@@ -72,14 +73,18 @@ model Destination {
 }
 
 model Notification {
-  id          String    @id @default(uuid())
-  recipientId String    @map("recipient_id")
-  title       String
-  content     String
-  readAt      DateTime? @map("read_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
+  id             String    @id @default(uuid())
+  recipientId    String    @map("recipient_id")
+  packetId       String    @map("packet_id")
+  idempotencyKey String    @unique @map("idempotency_key")
+  title          String
+  content        String
+  readAt         DateTime? @map("read_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
 
-  recipient User @relation(fields: [recipientId], references: [id])
+  recipient User   @relation(fields: [recipientId], references: [id])
+  packet    Packet @relation(fields: [packetId], references: [id])
 
+  @@index([recipientId, createdAt(sort: Desc)])
   @@map("notifications")
 }

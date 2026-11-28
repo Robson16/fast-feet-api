@@ -15,7 +15,7 @@ import { Packet } from "@/domain/order/enterprise/entities/packet";
 import { PacketDetails } from "@/domain/order/enterprise/entities/value-objects/packet-details";
 import { PrismaPacketDetailsMapper } from "@/infra/database/prisma/mappers/prisma-packet-details-mapper";
 import { PrismaPacketMapper } from "@/infra/database/prisma/mappers/prisma-packet-mapper";
-import { PrismaService } from "@/infra/database/prisma/prisma.service";
+import { PrismaTransactionManager } from "@/infra/database/prisma/prisma-transaction-manager";
 
 const DEFAULT_ORDER_BY: Prisma.PacketOrderByWithRelationInput[] = [
   { createdAt: "desc" },
@@ -24,7 +24,11 @@ const DEFAULT_ORDER_BY: Prisma.PacketOrderByWithRelationInput[] = [
 
 @Injectable()
 export class PrismaPacketsRepository implements PacketsRepository {
-  constructor(private prisma: PrismaService) {}
+  constructor(private transactionManager: PrismaTransactionManager) {}
+
+  private get prisma() {
+    return this.transactionManager.getClient();
+  }
 
   async findById(id: string): Promise<Packet | null> {
     const packet = await this.prisma.packet.findUnique({ where: { id } });
