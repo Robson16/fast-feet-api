@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 
 import { TransactionManager } from "@/core/repositories/transaction-manager";
+import { NotificationsRepository } from "@/domain/notification/application/repositories/notifications-repository";
 import { DestinationsRepository } from "@/domain/order/application/repositories/destinations-repository";
 import { PacketsRepository } from "@/domain/order/application/repositories/packets-repository";
 import { UsersRepository } from "@/domain/user/application/repositories/users-repository";
@@ -8,6 +9,7 @@ import { UsersRepository } from "@/domain/user/application/repositories/users-re
 import { PrismaService } from "./prisma/prisma.service";
 import { PrismaTransactionManager } from "./prisma/prisma-transaction-manager";
 import { PrismaDestinationsRepository } from "./prisma/repositories/prisma-destinations-repository";
+import { PrismaNotificationsRepository } from "./prisma/repositories/prisma-notifications-repository";
 import { PrismaPacketsRepository } from "./prisma/repositories/prisma-packets-repository";
 import { PrismaUsersRepository } from "./prisma/repositories/prisma-users-repository";
 
@@ -32,6 +34,10 @@ import { PrismaUsersRepository } from "./prisma/repositories/prisma-users-reposi
       provide: DestinationsRepository,
       useClass: PrismaDestinationsRepository,
     },
+    {
+      provide: NotificationsRepository,
+      useClass: PrismaNotificationsRepository,
+    },
   ],
   exports: [
     PrismaService,
@@ -39,6 +45,7 @@ import { PrismaUsersRepository } from "./prisma/repositories/prisma-users-reposi
     UsersRepository,
     PacketsRepository,
     DestinationsRepository,
+    NotificationsRepository,
   ],
 })
 export class DatabaseModule {}
