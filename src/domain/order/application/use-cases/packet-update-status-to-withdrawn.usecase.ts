@@ -1,9 +1,14 @@
+import { randomUUID } from "node:crypto";
+
 import { Injectable } from "@nestjs/common";
 
 import { Either, left, right } from "@/core/either";
 import { UniqueEntityID } from "@/core/entities/unique-entity-id";
 import { NotAllowedError } from "@/core/errors/not-allowed-error";
 import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
+import { TransactionManager } from "@/core/repositories/transaction-manager";
+import { NotificationCreateUseCase } from "@/domain/notification/application/use-cases/notification-create.usecase";
+import { DestinationsRepository } from "@/domain/order/application/repositories/destinations-repository";
 import { PacketsRepository } from "@/domain/order/application/repositories/packets-repository";
 import { Packet } from "@/domain/order/enterprise/entities/packet";
 import { UsersRepository } from "@/domain/user/application/repositories/users-repository";
@@ -13,6 +18,7 @@ import { UnavailablePacketError } from "./errors/unavailable-packet-error";
 interface PacketUpdateStatusToWithdrawnUseCaseRequest {
   delivererId: string;
   packetId: string;
+  idempotencyKey?: string;
 }
 
 type PacketUpdateStatusToWithdrawnUseCaseResponse = Either<
@@ -27,11 +33,15 @@ export class PacketUpdateStatusToWithdrawnUseCase {
   constructor(
     private usersRepository: UsersRepository,
     private packetsRepository: PacketsRepository,
+    private destinationsRepository: DestinationsRepository,
+    private notificationCreateUseCase: NotificationCreateUseCase,
+    private transactionManager: TransactionManager,
   ) {}
 
   async execute({
     delivererId,
     packetId,
+    idempotencyKey,
   }: PacketUpdateStatusToWithdrawnUseCaseRequest): Promise<PacketUpdateStatusToWithdrawnUseCaseResponse> {
     const deliverer = await this.usersRepository.findById(delivererId);
 
@@ -55,10 +65,31 @@ export class PacketUpdateStatusToWithdrawnUseCase {
       );
     }
 
+    const destination = await this.destinationsRepository.findById(
+      packet.destinationId.toString(),
+    );
+
+    if (!destination) {
+      return left(new ResourceNotFoundError("Destination not found."));
+    }
+
     packet.delivererId = new UniqueEntityID(delivererId);
     packet.status = "WITHDRAWN";
 
-    await this.packetsRepository.save(packet);
+    const notificationIdempotencyKey =
+      idempotencyKey ??
+      `packet:${packet.id.toString()}:status:${packet.status}:${randomUUID()}`;
+
+    await this.transactionManager.run(async () => {
+      await this.packetsRepository.save(packet);
+
+      await this.notificationCreateUseCase.execute({
+        recipientId: destination.recipientId.toString(),
+        packetId: packet.id.toString(),
+        status: packet.status,
+        idempotencyKey: notificationIdempotencyKey,
+      });
+    });
 
     return right({
       packet,

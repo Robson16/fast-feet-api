@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 
+import { NotificationCreateUseCase } from "@/domain/notification/application/use-cases/notification-create.usecase";
 import { DestinationCreateUseCase } from "@/domain/order/application/use-cases/destination-create.usecase";
 import { DestinationDeleteUseCase } from "@/domain/order/application/use-cases/destination-delete.usecase";
 import { DestinationEditUseCase } from "@/domain/order/application/use-cases/destination-edit.usecase";
@@ -115,6 +116,9 @@ import { UserResetPasswordController } from "./controllers/user/user-reset-passw
     DestinationDeleteController,
   ],
   providers: [
+    // Notifications
+    NotificationCreateUseCase,
+
     // Users & Authentication
     UserRegisterUseCase,
     UserAuthenticateUseCase,

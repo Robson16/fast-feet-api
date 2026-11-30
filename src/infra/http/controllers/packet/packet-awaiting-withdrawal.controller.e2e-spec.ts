@@ -68,9 +68,24 @@ describe("Packet Awaiting Withdrawal Controller (E2E)", () => {
 
     const response = await request(app.getHttpServer())
       .post(`/packets/${packet.id.toString()}/awaiting-withdrawal`)
-      .set("Authorization", `Bearer ${accessToken}`);
+      .set("Authorization", `Bearer ${accessToken}`)
+      .set("Idempotency-Key", "e2e-awaiting-1");
 
     expect(response.statusCode).toBe(200);
+
+    const notifications = await prisma.notification.findMany({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      recipientId: recipient.id.toString(),
+      packetId: packet.id.toString(),
+      idempotencyKey: "e2e-awaiting-1",
+      title: "Pacote aguardando retirada",
+      readAt: null,
+    });
+
     expect(response.body.packet).toMatchObject({
       id: packet.id.toString(),
       destinationId: destination.id.toString(),
@@ -114,6 +129,20 @@ describe("Packet Awaiting Withdrawal Controller (E2E)", () => {
       .set("Authorization", `Bearer ${accessToken}`);
 
     expect(response.statusCode).toBe(200);
+
+    const notifications = await prisma.notification.findMany({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      recipientId: recipient.id.toString(),
+      packetId: packet.id.toString(),
+      idempotencyKey: expect.any(String),
+      title: "Pacote aguardando retirada",
+      readAt: null,
+    });
+
     expect(response.body.packet).toMatchObject({
       id: packet.id.toString(),
       delivererId: null,
@@ -154,11 +183,29 @@ describe("Packet Awaiting Withdrawal Controller (E2E)", () => {
       role: deliverer.role.value,
     });
 
+    const recipient = await userFactory.makePrismaUser({
+      role: Role.create("RECIPIENT"),
+    });
+    const destination = await destinationFactory.makePrismaDestination({
+      recipientId: recipient.id,
+    });
+
+    const packet = await packetFactory.makePrismaPacket({
+      destinationId: destination.id,
+      status: "RETURNED",
+    });
+
     const response = await request(app.getHttpServer())
-      .post(`/packets/${randomUUID()}/awaiting-withdrawal`)
+      .post(`/packets/${packet.id.toString()}/awaiting-withdrawal`)
       .set("Authorization", `Bearer ${accessToken}`);
 
     expect(response.statusCode).toBe(403);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(notificationsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/awaiting-withdrawal - should return 403 when authenticated as a RECIPIENT", async () => {
@@ -170,11 +217,26 @@ describe("Packet Awaiting Withdrawal Controller (E2E)", () => {
       role: recipient.role.value,
     });
 
+    const destination = await destinationFactory.makePrismaDestination({
+      recipientId: recipient.id,
+    });
+
+    const packet = await packetFactory.makePrismaPacket({
+      destinationId: destination.id,
+      status: "RETURNED",
+    });
+
     const response = await request(app.getHttpServer())
-      .post(`/packets/${randomUUID()}/awaiting-withdrawal`)
+      .post(`/packets/${packet.id.toString()}/awaiting-withdrawal`)
       .set("Authorization", `Bearer ${accessToken}`);
 
     expect(response.statusCode).toBe(403);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(notificationsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/awaiting-withdrawal - should return 404 when packet does not exist", async () => {
@@ -186,11 +248,19 @@ describe("Packet Awaiting Withdrawal Controller (E2E)", () => {
       role: admin.role.value,
     });
 
+    const randomPacket = randomUUID();
+
     const response = await request(app.getHttpServer())
-      .post(`/packets/${randomUUID()}/awaiting-withdrawal`)
+      .post(`/packets/${randomPacket}/awaiting-withdrawal`)
       .set("Authorization", `Bearer ${accessToken}`);
 
     expect(response.statusCode).toBe(404);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: randomPacket },
+    });
+
+    expect(notificationsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/awaiting-withdrawal - should return 409 when packet is already awaiting withdrawal", async () => {
@@ -218,6 +288,12 @@ describe("Packet Awaiting Withdrawal Controller (E2E)", () => {
       .set("Authorization", `Bearer ${accessToken}`);
 
     expect(response.statusCode).toBe(409);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(notificationsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/awaiting-withdrawal - should return 409 when packet is already delivered", async () => {
@@ -249,5 +325,11 @@ describe("Packet Awaiting Withdrawal Controller (E2E)", () => {
       .set("Authorization", `Bearer ${accessToken}`);
 
     expect(response.statusCode).toBe(409);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(notificationsCount).toBe(0);
   });
 });

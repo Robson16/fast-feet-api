@@ -248,11 +248,11 @@ Objetivo: registrar e entregar ao destinatario um evento confiavel por alteracao
 
 Arquivos a criar/alterar: entidade e value objects em `src/domain/notification/enterprise/`, contratos/use cases em `src/domain/notification/application/`, adapter/mapper em `src/infra/database/prisma/`, `src/infra/database/database.module.ts`, `prisma/schema.prisma` e migration se for adicionada chave de idempotencia.
 
-- [ ] Definir o conteudo da notificacao por status (titulo, texto, pacote, destinatario e data) e criar entidade/use case/repositorio sem acoplar dominio ao Prisma.
-- [ ] Resolver o destinatario pelo destino do pacote; nao confiar em `recipientId` enviado pelo cliente.
-- [ ] Persistir mudanca de status e notificacao na mesma transacao PostgreSQL, para que ambas sejam gravadas ou nenhuma seja gravada.
-- [ ] Tornar a operacao repetivel: receber/propagar chave de idempotencia da transicao e impor unicidade no banco; uma repeticao da mesma solicitacao nao pode criar segunda notificacao.
-- [ ] Registrar `NotificationRepository` no `DatabaseModule` e criar testes unitarios e de integracao para cada status e falhas/retentativas.
+- [x] Definir o conteudo da notificacao por status (titulo, texto, pacote, destinatario e data) e criar entidade/use case/repositorio sem acoplar dominio ao Prisma.
+- [x] Resolver o destinatario pelo destino do pacote; nao confiar em `recipientId` enviado pelo cliente.
+- [x] Persistir mudanca de status e notificacao na mesma transacao PostgreSQL, para que ambas sejam gravadas ou nenhuma seja gravada.
+- [x] Tornar a operacao repetivel: receber/propagar chave de idempotencia da transicao e impor unicidade no banco; uma repeticao da mesma solicitacao nao pode criar segunda notificacao.
+- [x] Registrar `NotificationRepository` no `DatabaseModule` e criar testes unitarios e de integracao para cada status e falhas/retentativas.
 
 Critério de aceite: toda transicao concluida produz exatamente uma notificacao para o destinatario; falha na criacao da notificacao tambem impede que a transicao seja considerada concluida.
 

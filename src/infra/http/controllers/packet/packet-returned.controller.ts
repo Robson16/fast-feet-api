@@ -8,6 +8,8 @@ import {
   ParseUUIDPipe,
   Post,
 } from "@nestjs/common";
+import { Headers } from "@nestjs/common";
+import { ApiHeader } from "@nestjs/swagger";
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -54,9 +56,21 @@ export class PacketReturnedController {
   @ApiConflictResponse({
     description: "Packet is already returned or still awaiting withdrawal.",
   })
-  async handle(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
+  @ApiHeader({
+    name: "Idempotency-Key",
+    required: false,
+    description:
+      "Chave opcional para garantir idempotência na criação da notificação desta transição.",
+  })
+  async handle(
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Headers("idempotency-key") idempotencyKey?: string,
+  ) {
+    const normalizedIdempotencyKey = idempotencyKey?.trim() || undefined;
+
     const result = await this.packetUpdateStatusToReturned.execute({
       packetId: id,
+      idempotencyKey: normalizedIdempotencyKey,
     });
 
     if (result.isLeft()) {

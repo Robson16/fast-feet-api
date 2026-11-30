@@ -11,7 +11,9 @@ import {
   UploadedFile,
   UseInterceptors,
 } from "@nestjs/common";
+import { Headers } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
+import { ApiHeader } from "@nestjs/swagger";
 import {
   ApiBearerAuth,
   ApiBody,
@@ -103,14 +105,23 @@ export class PacketDeliveredController {
       limits: { fileSize: MAX_DELIVERY_PHOTO_SIZE_BYTES },
     }),
   )
+  @ApiHeader({
+    name: "Idempotency-Key",
+    required: false,
+    description:
+      "Chave opcional para garantir idempotência na criação da notificação desta transição.",
+  })
   async handle(
     @CurrentUser() user: UserPayload,
     @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
     @UploadedFile() file?: Express.Multer.File,
+    @Headers("idempotency-key") idempotencyKey?: string,
   ) {
     if (!file) {
       throw new BadRequestException("Delivery photo is required.");
     }
+
+    const normalizedIdempotencyKey = idempotencyKey?.trim() || undefined;
 
     const result = await this.packetUpdateStatusToDelivered.execute({
       packetId: id,
@@ -119,6 +130,7 @@ export class PacketDeliveredController {
         fileName: file.originalname,
         body: file.buffer,
       },
+      idempotencyKey: normalizedIdempotencyKey,
     });
 
     if (result.isLeft()) {

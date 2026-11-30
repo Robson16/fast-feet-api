@@ -1,8 +1,13 @@
+import { randomUUID } from "node:crypto";
+
 import { Injectable } from "@nestjs/common";
 
 import { Either, left, right } from "@/core/either";
 import { NotAllowedError } from "@/core/errors/not-allowed-error";
 import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
+import { TransactionManager } from "@/core/repositories/transaction-manager";
+import { NotificationCreateUseCase } from "@/domain/notification/application/use-cases/notification-create.usecase";
+import { DestinationsRepository } from "@/domain/order/application/repositories/destinations-repository";
 import { PacketsRepository } from "@/domain/order/application/repositories/packets-repository";
 import { StorageProvider } from "@/domain/order/application/storage/storage-provider";
 import { validateDeliveryPhoto } from "@/domain/order/application/storage/validate-delivery-photo";
@@ -17,6 +22,7 @@ interface PacketUpdateStatusToDeliveredUseCaseRequest {
     fileName: string;
     body: Buffer;
   };
+  idempotencyKey?: string;
 }
 
 type PacketUpdateStatusToDeliveredUseCaseResponse = Either<
@@ -34,12 +40,16 @@ export class PacketUpdateStatusToDeliveredUseCase {
   constructor(
     private packetsRepository: PacketsRepository,
     private storageProvider: StorageProvider,
+    private destinationsRepository: DestinationsRepository,
+    private notificationCreateUseCase: NotificationCreateUseCase,
+    private transactionManager: TransactionManager,
   ) {}
 
   async execute({
     delivererId,
     packetId,
     photo,
+    idempotencyKey,
   }: PacketUpdateStatusToDeliveredUseCaseRequest): Promise<PacketUpdateStatusToDeliveredUseCaseResponse> {
     const packet = await this.packetsRepository.findById(packetId);
 
@@ -65,6 +75,14 @@ export class PacketUpdateStatusToDeliveredUseCase {
       );
     }
 
+    const destination = await this.destinationsRepository.findById(
+      packet.destinationId.toString(),
+    );
+
+    if (!destination) {
+      return left(new ResourceNotFoundError("Destination not found."));
+    }
+
     const validation = validateDeliveryPhoto(photo.body);
 
     if (!validation.valid) {
@@ -83,8 +101,21 @@ export class PacketUpdateStatusToDeliveredUseCase {
     packet.deliveryPhotoSize = validation.size;
     packet.deliveryPhotoUploadedAt = new Date();
 
+    const notificationIdempotencyKey =
+      idempotencyKey ??
+      `packet:${packet.id.toString()}:status:${packet.status}:${randomUUID()}`;
+
     try {
-      await this.packetsRepository.save(packet);
+      await this.transactionManager.run(async () => {
+        await this.packetsRepository.save(packet);
+
+        await this.notificationCreateUseCase.execute({
+          recipientId: destination.recipientId.toString(),
+          packetId: packet.id.toString(),
+          status: packet.status,
+          idempotencyKey: notificationIdempotencyKey,
+        });
+      });
     } catch (error) {
       await this.storageProvider.delete(key);
       throw error;

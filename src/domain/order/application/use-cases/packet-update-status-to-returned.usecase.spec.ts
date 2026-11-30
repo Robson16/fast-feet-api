@@ -1,17 +1,24 @@
+import { destinationMaker } from "test/factories/destination/destination-maker";
 import { packetMaker } from "test/factories/packet/packet-maker";
 import { InMemoryDestinationsRepository } from "test/repositories/in-memory-destinations-repository";
+import { InMemoryNotificationsRepository } from "test/repositories/in-memory-notifications-repository";
 import { InMemoryPacketsRepository } from "test/repositories/in-memory-packets-repository";
+import { InMemoryTransactionManager } from "test/repositories/in-memory-transaction-manager";
 import { InMemoryUsersRepository } from "test/repositories/in-memory-users-repository";
 
 import { UniqueEntityID } from "@/core/entities/unique-entity-id";
 import { NotAllowedError } from "@/core/errors/not-allowed-error";
 import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
+import { NotificationCreateUseCase } from "@/domain/notification/application/use-cases/notification-create.usecase";
 
 import { PacketUpdateStatusToReturnedUseCase } from "./packet-update-status-to-returned.usecase";
 
 let inMemoryUsersRepository: InMemoryUsersRepository;
 let inMemoryDestinationsRepository: InMemoryDestinationsRepository;
 let inMemoryPacketsRepository: InMemoryPacketsRepository;
+let inMemoryNotificationsRepository: InMemoryNotificationsRepository;
+let notificationCreateUseCase: NotificationCreateUseCase;
+let inMemoryTransactionManager: InMemoryTransactionManager;
 let sut: PacketUpdateStatusToReturnedUseCase; // Subject Under Test
 
 describe("Return Packet", () => {
@@ -22,10 +29,62 @@ describe("Return Packet", () => {
       inMemoryUsersRepository,
       inMemoryDestinationsRepository,
     );
-    sut = new PacketUpdateStatusToReturnedUseCase(inMemoryPacketsRepository);
+    inMemoryNotificationsRepository = new InMemoryNotificationsRepository();
+    notificationCreateUseCase = new NotificationCreateUseCase(
+      inMemoryNotificationsRepository,
+    );
+    inMemoryTransactionManager = new InMemoryTransactionManager();
+    sut = new PacketUpdateStatusToReturnedUseCase(
+      inMemoryPacketsRepository,
+      inMemoryDestinationsRepository,
+      notificationCreateUseCase,
+      inMemoryTransactionManager,
+    );
   });
 
-  it("should be able to return a packet", async () => {
+  it("should be able to return a packet and create a notification", async () => {
+    const destination = destinationMaker();
+    await inMemoryDestinationsRepository.create(destination);
+
+    const packet = packetMaker({
+      destinationId: destination.id,
+      delivererId: new UniqueEntityID(),
+      status: "WITHDRAWN",
+    });
+
+    await inMemoryPacketsRepository.create(packet);
+
+    const result = await sut.execute({
+      packetId: packet.id.toString(),
+      idempotencyKey: "req-returned-1",
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(inMemoryPacketsRepository.items[0]).toMatchObject({
+      delivererId: undefined,
+      status: "RETURNED",
+    });
+
+    expect(inMemoryNotificationsRepository.items).toHaveLength(1);
+    expect(inMemoryNotificationsRepository.items[0]).toMatchObject({
+      recipientId: destination.recipientId,
+      packetId: packet.id,
+      idempotencyKey: "req-returned-1",
+      title: "Pacote devolvido",
+    });
+  });
+
+  it("should not be able to return a non existing packet", async () => {
+    const result = await sut.execute({
+      packetId: "non-existing-packet-id",
+    });
+
+    expect(result.isLeft()).toBe(true);
+    expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+    expect(inMemoryNotificationsRepository.items).toHaveLength(0);
+  });
+
+  it("should not be able to return a packet when destination does not exist", async () => {
     const packet = packetMaker({
       delivererId: new UniqueEntityID(),
       status: "WITHDRAWN",
@@ -37,20 +96,9 @@ describe("Return Packet", () => {
       packetId: packet.id.toString(),
     });
 
-    expect(result.isRight()).toBe(true);
-    expect(inMemoryPacketsRepository.items[0]).toMatchObject({
-      delivererId: undefined,
-      status: "RETURNED",
-    });
-  });
-
-  it("should not be able to return a non existing packet", async () => {
-    const result = await sut.execute({
-      packetId: "non-existing-packet-id",
-    });
-
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+    expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
   it("should not be able to define a packet as returned that already is defined as it", async () => {
@@ -67,6 +115,7 @@ describe("Return Packet", () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
   it("should not be able to return a packet that is still awaiting withdrawal", async () => {
@@ -83,5 +132,6 @@ describe("Return Packet", () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 });

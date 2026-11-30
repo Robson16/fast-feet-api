@@ -42,7 +42,7 @@ describe("Packet Returned Controller (E2E)", () => {
     await app.close();
   });
 
-  it("[POST] /packets/:id/returned - should be able to mark a withdrawn packet as returned as an ADMIN and clear delivererId", async () => {
+  it("[POST] /packets/:id/returned - should be able to mark a withdrawn packet as returned as an ADMIN, clear delivererId, and create a notification", async () => {
     const admin = await userFactory.makePrismaUser({
       role: Role.create("ADMIN"),
     });
@@ -68,9 +68,24 @@ describe("Packet Returned Controller (E2E)", () => {
 
     const response = await request(app.getHttpServer())
       .post(`/packets/${packet.id.toString()}/returned`)
-      .set("Authorization", `Bearer ${accessToken}`);
+      .set("Authorization", `Bearer ${accessToken}`)
+      .set("Idempotency-Key", "e2e-returned-1");
 
     expect(response.statusCode).toBe(200);
+
+    const notifications = await prisma.notification.findMany({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      recipientId: recipient.id.toString(),
+      packetId: packet.id.toString(),
+      idempotencyKey: "e2e-returned-1",
+      title: "Pacote devolvido",
+      readAt: null,
+    });
+
     expect(response.body.packet).toMatchObject({
       id: packet.id.toString(),
       destinationId: destination.id.toString(),
@@ -186,6 +201,11 @@ describe("Packet Returned Controller (E2E)", () => {
       .set("Authorization", `Bearer ${accessToken}`);
 
     expect(response.statusCode).toBe(409);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(notificationsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/returned - should return 409 when packet is still awaiting withdrawal", async () => {
@@ -213,5 +233,10 @@ describe("Packet Returned Controller (E2E)", () => {
       .set("Authorization", `Bearer ${accessToken}`);
 
     expect(response.statusCode).toBe(409);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(notificationsCount).toBe(0);
   });
 });

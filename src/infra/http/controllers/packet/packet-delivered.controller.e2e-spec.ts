@@ -58,7 +58,7 @@ describe("Deliver Packet (E2E)", () => {
     await app.close();
   });
 
-  test("[POST] /packets/:id/delivered - marks packet as delivered with a valid photo", async () => {
+  test("[POST] /packets/:id/delivered - marks packet as delivered with a valid photo and creates a notification", async () => {
     const recipient = await userFactory.makePrismaUser({
       role: Role.create("RECIPIENT"),
     });
@@ -82,10 +82,24 @@ describe("Deliver Packet (E2E)", () => {
     const response = await request(app.getHttpServer())
       .post(`/packets/${packet.id.toString()}/delivered`)
       .set("Authorization", `Bearer ${accessToken}`)
+      .set("Idempotency-Key", "e2e-delivered-1")
       .attach("file", validJpegBuffer, "proof.jpg");
 
     expect(response.statusCode).toBe(200);
     expect(fakeStorageProvider.items).toHaveLength(1);
+
+    const notifications = await prisma.notification.findMany({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      recipientId: recipient.id.toString(),
+      packetId: packet.id.toString(),
+      idempotencyKey: "e2e-delivered-1",
+      title: "Pacote entregue",
+      readAt: null,
+    });
 
     const packetOnDatabase = await prisma.packet.findUnique({
       where: { id: packet.id.toString() },
@@ -127,6 +141,11 @@ describe("Deliver Packet (E2E)", () => {
 
     expect(response.statusCode).toBe(400);
     expect(fakeStorageProvider.items).toHaveLength(0);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(notificationsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 400 when file is not a valid image", async () => {
@@ -157,6 +176,11 @@ describe("Deliver Packet (E2E)", () => {
 
     expect(response.statusCode).toBe(400);
     expect(fakeStorageProvider.items).toHaveLength(0);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(notificationsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 413 when file exceeds 5 MB", async () => {
@@ -192,6 +216,11 @@ describe("Deliver Packet (E2E)", () => {
 
     expect(response.statusCode).toBe(413);
     expect(fakeStorageProvider.items).toHaveLength(0);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(notificationsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 401 when unauthenticated", async () => {
@@ -251,6 +280,11 @@ describe("Deliver Packet (E2E)", () => {
 
     expect(response.statusCode).toBe(403);
     expect(fakeStorageProvider.items).toHaveLength(0);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(notificationsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 404 when packet does not exist", async () => {
@@ -298,6 +332,11 @@ describe("Deliver Packet (E2E)", () => {
 
     expect(response.statusCode).toBe(409);
     expect(fakeStorageProvider.items).toHaveLength(0);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(notificationsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 400 for invalid UUID", async () => {
