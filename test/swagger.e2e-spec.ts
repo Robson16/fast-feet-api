@@ -6,6 +6,8 @@ import request from "supertest";
 import { AppModule } from "@/infra/app.module";
 import { setupSwagger } from "@/infra/swagger";
 
+import packageJson from "../package.json";
+
 describe("Swagger document (E2E)", () => {
   let app: INestApplication;
 
@@ -36,6 +38,29 @@ describe("Swagger document (E2E)", () => {
     expect(document.paths["/packets"]?.get).toBeDefined();
     expect(document.paths["/notifications"]?.get).toBeDefined();
     expect(document.paths["/notifications/{id}/read"]?.patch).toBeDefined();
+    expect(document.paths["/destinations"]?.post?.requestBody).toMatchObject({
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            type: "object",
+            required: expect.arrayContaining(["recipientId", "latitude"]),
+            properties: {
+              recipientId: { type: "string", format: "uuid" },
+              latitude: { type: "number", minimum: -90, maximum: 90 },
+            },
+          },
+        },
+      },
+    });
+    expect(document.paths["/users/{id}"]?.delete?.parameters).toContainEqual(
+      expect.objectContaining({
+        name: "id",
+        in: "path",
+        required: true,
+        schema: expect.objectContaining({ type: "string", format: "uuid" }),
+      }),
+    );
     expect(document.components?.securitySchemes?.bearer).toMatchObject({
       type: "http",
       scheme: "bearer",
@@ -43,9 +68,10 @@ describe("Swagger document (E2E)", () => {
     expect(document.paths["/notifications"]?.get?.security).toContainEqual({
       bearer: [],
     });
+    expect(document.info.version).toBe(packageJson.version);
   });
 
-  it("documents response DTOs without user secrets", async () => {
+  it("documents response DTOs, nullable strings, and no user secrets", async () => {
     const response = await request(app.getHttpServer())
       .get("/api-json")
       .expect(200);
@@ -55,7 +81,20 @@ describe("Swagger document (E2E)", () => {
     expect(schemas).toHaveProperty("UserResponseDto");
     expect(schemas).toHaveProperty("DestinationResponseDto");
     expect(schemas).toHaveProperty("PacketResponseDto");
+    expect(schemas).toHaveProperty("PacketDetailsDto");
     expect(schemas).toHaveProperty("NotificationResponseDto");
+
+    expect(schemas?.PacketResponseDto).toMatchObject({
+      properties: {
+        delivererId: { type: "string", nullable: true },
+      },
+    });
+    expect(schemas?.PacketDetailsDto).toMatchObject({
+      properties: {
+        delivererId: { type: "string", nullable: true },
+        addressCountry: { type: "string", nullable: true },
+      },
+    });
 
     const userResponseSchema = schemas?.UserResponseDto;
     expect(userResponseSchema).toBeDefined();

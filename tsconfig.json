@@ -13,6 +13,7 @@
     "skipLibCheck": true,
     "strict": true,
     "strictNullChecks": true,
+    "resolveJsonModule": true,
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "forceConsistentCasingInFileNames": false,

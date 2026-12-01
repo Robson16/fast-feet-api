@@ -8,6 +8,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiBody,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
@@ -22,6 +23,7 @@ import { DestinationCreateUseCase } from "@/domain/order/application/use-cases/d
 import { Roles } from "@/infra/auth/roles-decorator";
 import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import {
+  destinationCreateApiBody,
   DestinationCreateBodySchema,
   destinationCreateBodySchema,
 } from "@/infra/http/schemas/destination-create.schema";
@@ -38,6 +40,7 @@ export class DestinationCreateController {
     summary: "Create a destination",
     description: "Creates a new destination (address) linked to a recipient.",
   })
+  @ApiBody(destinationCreateApiBody)
   @ApiResponse({
     status: 201,
     description: "Destination created successfully.",

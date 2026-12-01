@@ -24,7 +24,7 @@ Este documento registra o estado atual do repositorio e o trabalho restante, aud
 - Os adapters Prisma de usuarios, destinos, pacotes e notificacoes estao registrados; ha testes de integracao para os repositorios.
 - JWT usa RS256 com expiracao configuravel e revalidacao do usuario/papel; acesso aos recursos considera papel e propriedade.
 - Fotos de entrega usam storage S3 compativel privado; notificacoes sao criadas nas transicoes de status.
-- A documentacao OpenAPI esta disponivel em `/api`, com DTOs para respostas; ainda falta um teste automatizado de contrato do documento gerado.
+- A documentacao OpenAPI esta disponivel em `/api`, com DTOs para respostas e teste de contrato cobrindo rotas, corpos e parametros, autenticacao Bearer, campos nullable, versao e ausencia de propriedades secretas.
 - `npm run typecheck`: passou.
 - `npm run test`: 37 arquivos e 137 testes passaram.
 - `npm run build`: passou.
@@ -277,17 +277,18 @@ Objetivo: garantir que OpenAPI descreve exatamente a API e que os comandos de ve
 
 ### Story 5.1: Completar e verificar Swagger/OpenAPI (P1)
 
-**Estado: Concluida.** Swagger esta ativo em `/api`, a descricao geral foi ampliada e as respostas de usuarios, autenticacao, destinos, pacotes e notificacoes possuem DTOs. Um teste E2E consulta `/api-json` e valida rotas essenciais, schemas, autenticacao Bearer e ausencia de propriedades secretas em `UserResponseDto`.
+**Estado: Concluida.** Swagger esta ativo em `/api`, a descricao geral foi ampliada e as respostas de usuarios, autenticacao, destinos, pacotes e notificacoes possuem DTOs. O teste E2E consulta `/api-json` e valida o corpo de `POST /destinations`, o parametro UUID de `DELETE /users/{id}`, campos nullable como string, autenticacao Bearer, ausencia de propriedades secretas em `UserResponseDto` e a versao sincronizada com `package.json`.
 
 Arquivos existentes: `src/infra/main.ts`, `src/infra/swagger.ts`, controllers em `src/infra/http/controllers/`, DTOs em `src/infra/http/dtos/`, schemas em `src/infra/http/schemas/` e `test/swagger.e2e-spec.ts`.
 
 - [x] Manter titulo/versao, autenticacao Bearer, descricao da API e interface Swagger em `/api`.
+- [x] Sincronizar `info.version` do OpenAPI com a versao de `package.json`.
 - [x] Documentar respostas e DTOs de rotas de usuario, perfil, autenticacao, destino, pacote e notificacao; manter schemas de request/query.
 - [x] Corrigir os campos documentados divergentes, incluindo `newPassword` e seu minimo de 6 caracteres.
 - [x] Documentar papel, autorizacao e erros aplicaveis nas rotas expostas; adicionar documentacao junto das novas rotas.
-- [x] Adicionar teste que consulta `/api-json` e verifica rotas essenciais, schemas, Bearer auth e ausencia de propriedades secretas.
+- [x] Adicionar teste que consulta `/api-json` e verifica rotas essenciais, corpo e parametros, campos nullable, Bearer auth, versao e ausencia de propriedades secretas.
 
-Critério de aceite: teste de contrato confirma que o documento OpenAPI corresponde as rotas e payloads; Swagger UI carrega em `/api`. `npm run test:e2e -- --maxWorkers=1` passou com o teste de contrato incluído.
+Critério de aceite: teste de contrato confirma que o documento OpenAPI corresponde as rotas e payloads, representa corretamente campos nullable e reflete a versao atual do projeto; Swagger UI carrega em `/api`. `npm run test:e2e -- --maxWorkers=1` passou com o teste de contrato incluído.
 
 ### Story 5.2: Completar E2E e estabilizar verificacoes (P1)
 

@@ -8,6 +8,7 @@ export class PacketResponseDto {
   destinationId: string = "";
 
   @ApiProperty({
+    type: String,
     example: "b2ce0bf8-91a6-44c8-b5b4-eadcfe0e2c90",
     nullable: true,
   })
@@ -63,7 +64,7 @@ export class PacketDetailsDto extends PacketResponseDto {
   @ApiProperty({ example: "XX" })
   addressState: string = "";
 
-  @ApiProperty({ example: "Brazil", nullable: true })
+  @ApiProperty({ type: String, example: "Brazil", nullable: true })
   addressCountry: string | null = null;
 
   @ApiProperty({ example: -23.1857 })

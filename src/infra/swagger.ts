@@ -1,6 +1,8 @@
 import { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 
+import packageJson from "../../package.json";
+
 export function setupSwagger(app: INestApplication): void {
   const config = new DocumentBuilder()
     .setTitle("Fast Feet API")
@@ -25,7 +27,7 @@ Marking a packet as delivered requires a JPEG, PNG, or WebP photo. The authentic
 List endpoints support pagination and the filters documented for each operation. See the endpoint schemas below for accepted inputs and response formats.
 `,
     )
-    .setVersion("1.0")
+    .setVersion(packageJson.version)
     .addBearerAuth()
     .build();
 

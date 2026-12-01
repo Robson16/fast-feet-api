@@ -1,3 +1,4 @@
+import type { ApiBodyOptions } from "@nestjs/swagger";
 import { z } from "zod";
 
 export const destinationCreateBodySchema = z.object({
@@ -18,3 +19,47 @@ export const destinationCreateBodySchema = z.object({
 export type DestinationCreateBodySchema = z.infer<
   typeof destinationCreateBodySchema
 >;
+
+export const destinationCreateApiBody: ApiBodyOptions = {
+  schema: {
+    type: "object",
+    required: [
+      "recipientId",
+      "title",
+      "addressStreet",
+      "addressNumber",
+      "addressZipCode",
+      "addressNeighborhood",
+      "addressCity",
+      "addressState",
+      "latitude",
+      "longitude",
+    ],
+    properties: {
+      recipientId: {
+        type: "string",
+        format: "uuid",
+        example: "550e8400-e29b-41d4-a716-446655440000",
+      },
+      title: { type: "string", minLength: 1, example: "Home" },
+      addressStreet: { type: "string", minLength: 1, example: "Main Street" },
+      addressNumber: { type: "string", minLength: 1, example: "123" },
+      addressComplement: { type: "string", example: "Apartment 4B" },
+      addressZipCode: {
+        type: "string",
+        pattern: "^\\d{5}-\\d{3}$",
+        example: "00000-000",
+      },
+      addressNeighborhood: {
+        type: "string",
+        minLength: 1,
+        example: "Example Neighborhood",
+      },
+      addressCity: { type: "string", minLength: 1, example: "Example City" },
+      addressState: { type: "string", minLength: 1, example: "XX" },
+      addressCountry: { type: "string", default: "Brazil" },
+      latitude: { type: "number", minimum: -90, maximum: 90, example: 0 },
+      longitude: { type: "number", minimum: -180, maximum: 180, example: 0 },
+    },
+  },
+};

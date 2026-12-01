@@ -12,6 +12,7 @@ import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
@@ -38,6 +39,7 @@ export class UserDeleteController {
     description: "Removes a user from the system. Requires ADMIN role.",
   })
   @ApiNoContentResponse({ description: "User deleted successfully." })
+  @ApiParam({ name: "id", type: String, format: "uuid" })
   @ApiUnauthorizedResponse({ description: "Authentication is required." })
   @ApiForbiddenResponse({ description: "Requires ADMIN role." })
   @ApiNotFoundResponse({ description: "User not found." })
