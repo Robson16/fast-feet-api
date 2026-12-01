@@ -1,12 +1,265 @@
 @baseUrl = http://localhost:3333
+@adminToken = replace-with-admin-access-token
+@delivererToken = replace-with-deliverer-access-token
+@recipientToken = replace-with-recipient-access-token
+@delivererCpf = replace-with-valid-cpf
+@recipientCpf = replace-with-another-valid-cpf
+@userId = 11111111-1111-4111-8111-111111111111
+@destinationId = 22222222-2222-4222-8222-222222222222
+@packetId = 33333333-3333-4333-8333-333333333333
+@notificationId = 44444444-4444-4444-8444-444444444444
 
-# @name create_account
+# Replace the token and ID placeholders with values from API responses.
+# Public account registration. Public accounts are always created as DELIVERER.
+###
+# @name register_account
 POST {{baseUrl}}/accounts
 Content-Type: application/json
 
 {
-  "name": "Robson",
-  "cpf": "568.362.143-70",
-  "email": "robson@example.com",
-  "password": "123456"
+  "name": "Jane Deliverer",
+  "cpf": "{{delivererCpf}}",
+  "email": "jane.deliverer@example.com",
+  "password": "strong-password"
 }
+
+###
+# @name authenticate
+POST {{baseUrl}}/auth
+Content-Type: application/json
+
+{
+  "cpf": "{{delivererCpf}}",
+  "password": "strong-password"
+}
+
+# Profile (authenticated user)
+###
+# @name get_profile
+GET {{baseUrl}}/profile
+Authorization: Bearer {{recipientToken}}
+
+###
+# @name edit_profile
+PUT {{baseUrl}}/profile
+Authorization: Bearer {{recipientToken}}
+Content-Type: application/json
+
+{
+  "name": "Jane Updated",
+  "email": "jane.updated@example.com"
+}
+
+###
+# @name change_profile_password
+PATCH {{baseUrl}}/profile/password
+Authorization: Bearer {{recipientToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "strong-password",
+  "newPassword": "new-strong-password"
+}
+
+###
+# @name delete_profile
+DELETE {{baseUrl}}/profile
+Authorization: Bearer {{recipientToken}}
+
+# Users (ADMIN)
+###
+# @name create_user
+POST {{baseUrl}}/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "John Recipient",
+  "cpf": "{{recipientCpf}}",
+  "email": "john.recipient@example.com",
+  "password": "strong-password",
+  "role": "RECIPIENT"
+}
+
+###
+# @name list_users
+GET {{baseUrl}}/users?page=1
+Authorization: Bearer {{adminToken}}
+
+###
+# @name get_user
+GET {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+###
+# @name edit_user
+PUT {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "John Recipient Updated",
+  "email": "john.updated@example.com"
+}
+
+###
+# @name reset_user_password
+PATCH {{baseUrl}}/users/{{userId}}/password
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "newPassword": "new-strong-password"
+}
+
+###
+# @name delete_user
+DELETE {{baseUrl}}/users/{{userId}}
+Authorization: Bearer {{adminToken}}
+
+# Destinations (ADMIN)
+###
+# @name create_destination
+POST {{baseUrl}}/destinations
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "recipientId": "{{userId}}",
+  "title": "Home",
+  "addressStreet": "Main Street",
+  "addressNumber": "123",
+  "addressComplement": "",
+  "addressZipCode": "00000-000",
+  "addressNeighborhood": "Example Neighborhood",
+  "addressCity": "Example City",
+  "addressState": "XX",
+  "addressCountry": "Example Country",
+  "latitude": 0,
+  "longitude": 0
+}
+
+###
+# @name list_destinations
+GET {{baseUrl}}/destinations?page=1
+Authorization: Bearer {{adminToken}}
+
+###
+# @name get_destination
+GET {{baseUrl}}/destinations/{{destinationId}}
+Authorization: Bearer {{adminToken}}
+
+###
+# @name edit_destination
+PUT {{baseUrl}}/destinations/{{destinationId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "title": "Updated Home",
+  "addressComplement": "Apartment 10"
+}
+
+###
+# @name delete_destination
+DELETE {{baseUrl}}/destinations/{{destinationId}}
+Authorization: Bearer {{adminToken}}
+
+# Packets
+###
+# @name create_packet
+POST {{baseUrl}}/packets
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "destinationId": "{{destinationId}}"
+}
+
+###
+# @name list_recipient_packets
+GET {{baseUrl}}/packets?page=1
+Authorization: Bearer {{recipientToken}}
+
+###
+# @name list_admin_packets
+GET {{baseUrl}}/admin/packets?page=1&status=AWAITING_WITHDRAWAL&delivererId={{userId}}&recipientId={{userId}}&state=XX&city=Example%20City&neighborhood=Example%20Neighborhood
+Authorization: Bearer {{adminToken}}
+
+###
+# @name list_deliverer_packets
+GET {{baseUrl}}/deliverer/packets?page=1
+Authorization: Bearer {{delivererToken}}
+
+###
+# @name list_nearby_packets
+GET {{baseUrl}}/deliverer/packets/nearby?page=1&latitude=0&longitude=0&distance=5000
+Authorization: Bearer {{delivererToken}}
+
+###
+# @name list_awaiting_packets
+GET {{baseUrl}}/packets/awaiting?page=1&state=XX&city=Example%20City&neighborhood=Example%20Neighborhood
+Authorization: Bearer {{delivererToken}}
+
+###
+# @name list_returned_packets
+GET {{baseUrl}}/packets/returned?page=1&state=XX&city=Example%20City&neighborhood=Example%20Neighborhood
+Authorization: Bearer {{adminToken}}
+
+###
+# @name get_packet
+GET {{baseUrl}}/packets/{{packetId}}
+Authorization: Bearer {{recipientToken}}
+
+###
+# @name delete_packet
+DELETE {{baseUrl}}/packets/{{packetId}}
+Authorization: Bearer {{adminToken}}
+
+###
+# @name withdraw_packet
+POST {{baseUrl}}/packets/{{packetId}}/withdrawal
+Authorization: Bearer {{delivererToken}}
+Idempotency-Key: withdraw-{{packetId}}
+
+###
+# @name mark_packet_returned
+POST {{baseUrl}}/packets/{{packetId}}/returned
+Authorization: Bearer {{adminToken}}
+Idempotency-Key: returned-{{packetId}}
+
+###
+# @name reopen_packet_for_withdrawal
+POST {{baseUrl}}/packets/{{packetId}}/awaiting-withdrawal
+Authorization: Bearer {{adminToken}}
+Idempotency-Key: awaiting-withdrawal-{{packetId}}
+
+###
+# @name deliver_packet
+POST {{baseUrl}}/packets/{{packetId}}/delivered
+Authorization: Bearer {{delivererToken}}
+Idempotency-Key: delivered-{{packetId}}
+Content-Type: multipart/form-data; boundary=FastFeetBoundary
+
+--FastFeetBoundary
+Content-Disposition: form-data; name="file"; filename="delivery-proof.jpg"
+Content-Type: image/jpeg
+
+< ./delivery-proof.jpg
+--FastFeetBoundary--
+
+###
+# @name get_packet_delivery_photo
+GET {{baseUrl}}/packets/{{packetId}}/delivery-photo
+Authorization: Bearer {{delivererToken}}
+
+# Notifications (RECIPIENT)
+###
+# @name list_notifications
+GET {{baseUrl}}/notifications?page=1&unreadOnly=false
+Authorization: Bearer {{recipientToken}}
+
+###
+# @name mark_notification_read
+PATCH {{baseUrl}}/notifications/{{notificationId}}/read
+Authorization: Bearer {{recipientToken}}

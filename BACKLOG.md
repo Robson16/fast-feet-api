@@ -1,6 +1,6 @@
 # Backlog da FastFeet API
 
-Este documento e o roteiro de implementacao auditado do repositorio. Os estados abaixo foram conferidos no codigo em 2026-11-11; uma story so deve ser marcada como concluida quando todos os passos e criterios de aceite estiverem atendidos e os testes relevantes passarem.
+Este documento registra o estado atual do repositorio e o trabalho restante, auditado em 2026-11-30. Uma story so deve ser marcada como concluida quando seus criterios de aceite estiverem atendidos e os testes relevantes passarem.
 
 ## Legenda e estado geral
 
@@ -11,23 +11,24 @@ Este documento e o roteiro de implementacao auditado do repositorio. Os estados 
 
 | Epic | Estado auditado |
 | --- | --- |
-| Epic 1: Autenticacao e usuarios | Parcial |
-| Epic 2: Persistencia e destinos | Parcial |
-| Epic 3: Gestao de pacotes | Parcial |
-| Epic 4: Notificacoes | Pendente |
+| Epic 1: Autenticacao e usuarios | Concluido |
+| Epic 2: Persistencia e destinos | Concluido |
+| Epic 3: Gestao de pacotes | Concluido |
+| Epic 4: Notificacoes | Parcial |
 | Epic 5: Documentacao e verificacao | Parcial |
-| Epic 6: Documentacao de desenvolvimento | Parcial |
+| Epic 6: Documentacao de desenvolvimento | Concluido |
 
 ### Linha de base verificada
 
-- Ha endpoints HTTP para cadastro publico, autenticacao, gestao administrativa de usuarios, perfil, criacao de destinos e listagem de pacotes do destinatario.
-- Os casos de uso de criar/consultar/editar/excluir destinos e criar/consultar/excluir/alterar status de pacotes existem em `src/domain/order/application/use-cases/`, mas a maioria nao esta ligada a controllers HTTP.
-- Os adapters Prisma de usuarios, destinos e pacotes existem e estao registrados em `src/infra/database/database.module.ts`. Ha testes de integracao com PostgreSQL para esses repositorios em `src/infra/database/prisma/repositories/`.
-- O esquema Prisma ja tem `Notification`, mas nao ha entidade, repositorio, caso de uso ou endpoint de notificacoes. Nao ha referencia a foto de entrega no modelo de pacote.
+- Os controllers HTTP cobrem cadastro e autenticacao, perfil e usuarios, destinos, o ciclo de vida/listagem de pacotes, comprovantes de entrega e notificacoes.
+- Os adapters Prisma de usuarios, destinos, pacotes e notificacoes estao registrados; ha testes de integracao para os repositorios.
+- JWT usa RS256 com expiracao configuravel e revalidacao do usuario/papel; acesso aos recursos considera papel e propriedade.
+- Fotos de entrega usam storage S3 compativel privado; notificacoes sao criadas nas transicoes de status.
+- A documentacao OpenAPI esta disponivel em `/api`, com DTOs para respostas; ainda falta um teste automatizado de contrato do documento gerado.
 - `npm run typecheck`: passou.
-- `npm run test:e2e`: passou, 18 arquivos e 59 testes (inclui a suíte do seed).
-- `npm run test`: 26 arquivos passaram e 1 falhou (70/71 testes). `src/domain/user/application/use-cases/user-list.usecase.spec.ts` espera que `users[0]` fique sozinho na pagina 2, mas as datas de criacao podem empatar e a ordenacao nao define desempate; tornar o teste e a ordenacao deterministas faz parte do trabalho restante.
-- O README ja contem a URL correta do repositorio, `npm run dev`, porta `3333` e Swagger em `/api`. O que esta desatualizado e a descricao do que esta implementado/planejado e a ausencia de instrucoes operacionais completas.
+- `npm run test`: 37 arquivos e 137 testes passaram.
+- `npm run build`: passou.
+- `npm run test:e2e`: 38 arquivos e 228 testes passaram.
 
 ## Epic 1: Autenticacao e gestao de usuarios
 
@@ -47,17 +48,17 @@ Critério de aceite: os testes E2E demonstram que o corpo publico nao consegue c
 
 ### Story 1.2: Provisionar o primeiro administrador com seguranca (P1)
 
-**Estado: Concluida.** `prisma/seed.ts` usa `APP_ADMIN_PASSWORD`, faz hash com bcrypt e nao recria um administrador existente. O README documenta o provisionamento local e `test/seed.e2e-spec.ts` valida hash, idempotencia e falha sem senha.
+**Estado: Concluida.** `prisma/seed.ts` usa `APP_ADMIN_CPF` e `APP_ADMIN_PASSWORD`, valida o CPF, faz hash com bcrypt e nao recria um administrador existente. O README documenta o provisionamento local e `test/seed.e2e-spec.ts` valida hash, idempotencia e falhas de configuracao.
 
 Arquivos verificados: `prisma/seed.ts`, `prisma.config.ts`, `package.json`, `.env.example`, `README.md`, `test/setup.e2e.ts` e `test/seed.e2e-spec.ts`.
 
-- [x] Exigir `APP_ADMIN_PASSWORD` para criar o administrador inicial e nunca aceitar essa operacao em `POST /accounts`.
+- [x] Exigir `APP_ADMIN_CPF` valido e `APP_ADMIN_PASSWORD` para criar o administrador inicial; nunca aceitar essa operacao em `POST /accounts`.
 - [x] Fazer hash da senha antes de grava-la e encerrar sem alteracao se ja houver administrador.
-- [x] Documentar no README como definir `APP_ADMIN_PASSWORD` localmente, executar `npm run prisma:seed`, confirmar o resultado e remover/rotacionar o segredo com seguranca.
-- [x] Testar que o seed grava apenas hash, pode ser executado duas vezes sem duplicar/alterar o administrador e falha claramente quando nao ha senha configurada.
+- [x] Documentar no README como definir `APP_ADMIN_CPF` e `APP_ADMIN_PASSWORD` localmente, executar `npm run prisma:seed`, confirmar o resultado e remover/rotacionar o segredo com seguranca.
+- [x] Testar que o seed grava apenas hash, pode ser executado duas vezes sem duplicar/alterar o administrador e falha claramente sem senha ou CPF valido.
 - [x] Executar esses testes somente contra banco descartavel de teste; o setup E2E recusa qualquer banco cujo nome nao termine em `-test`.
 
-Critério de aceite: atendido. `npm run test:e2e -- test/seed.e2e-spec.ts` passou (3 testes) e `npm run typecheck` passou.
+Critério de aceite: atendido. `npm run test:e2e -- test/seed.e2e-spec.ts` passou (4 testes) e `npm run typecheck` passou.
 
 ### Story 1.3: Autenticar usuario com CPF e senha (P1)
 
@@ -73,18 +74,18 @@ Critério de aceite: os tres cenarios E2E existentes passam e nenhum hash de sen
 
 ### Story 1.4: Aplicar autorizacao por papel e propriedade (P1)
 
-**Estado: Parcial.** A autenticacao JWT e `RolesGuard` globais existem; operacoes de usuario sao administrativas e `POST /destinations` e administrativo. As rotas de pacotes e destinos restantes ainda nao estao expostas/protegidas.
+**Estado: Concluida.** Os guards globais autenticam e revalidam a conta; os controllers definem papeis por rota e as operacoes ligadas ao usuario autenticado usam `@CurrentUser()`. Os E2E cobrem autenticacao, papeis e isolamento aplicaveis.
 
-Arquivos existentes: `src/infra/auth/jwt-auth.guard.ts`, `src/infra/auth/roles.guard.ts`, `src/infra/auth/roles-decorator.ts`, controllers em `src/infra/http/controllers/`. Arquivos a completar: controllers de destino/pacote/notificacao descritos nos Epics 2–4 e seus E2E.
+Arquivos verificados: `src/infra/auth/jwt-auth.guard.ts`, `src/infra/auth/roles.guard.ts`, `src/infra/auth/roles-decorator.ts` e controllers/E2E em `src/infra/http/controllers/`.
 
 - [x] Manter autenticacao global; rotas publicas devem ser explicitamente identificadas com `@Public()`.
 - [x] Manter `@Roles("ADMIN")` nas rotas administrativas de usuario e na criacao de destino existente.
 - [x] Auditar as rotas HTTP existentes e registrar as lacunas nas Stories 1.5, 1.6, 1.7, 2.2 e 5.2.
-- [ ] Antes de adicionar cada rota nova, definir se é pública ou autenticada, papel permitido e regra de propriedade; obter IDs do usuário autenticado via `@CurrentUser()`, nunca confiar em `userId`/`delivererId` arbitrário para acesso próprio.
+- [x] Definir se cada rota e publica ou autenticada, papel permitido e regra de propriedade; obter IDs do usuario autenticado via `@CurrentUser()`, sem confiar em `userId`/`delivererId` arbitrario para acesso proprio.
 - [x] Verificar em cada rota administrativa se o papel autorizado continua válido no banco; não tratar o papel dentro de um JWT antigo como fonte definitiva (implementado globalmente na Story 1.7).
-- [ ] Restringir administracao de destinos a `ADMIN`; criacao/exclusao de pacotes a `ADMIN`; retirada e entrega a `DELIVERER` conforme Story 3.2.
-- [ ] Restringir destinatarios a destinos, pacotes e notificacoes ligados ao proprio ID; restringir entregadores aos pacotes atribuidos a eles.
-- [ ] Cobrir em E2E cada politica com sem token (`401`), papel incorreto (`403`) e tentativa de acessar ID alheio (sem vazamento de existencia/dados).
+- [x] Restringir administracao de destinos e criacao/exclusao de pacotes a `ADMIN`; retirada e entrega a `DELIVERER` conforme Story 3.2.
+- [x] Restringir destinatarios a destinos, pacotes e notificacoes ligados ao proprio ID; restringir entregadores aos pacotes atribuidos a eles.
+- [x] Cobrir em E2E as politicas com sem token (`401`), papel incorreto (`403`) e tentativa de acessar IDs alheios.
 
 Critério de aceite: todas as rotas existentes e novas têm política explícita e teste para autenticação/papel/propriedade aplicável; nenhuma rota sensível depende apenas de o token ser válido.
 
@@ -108,9 +109,9 @@ Critério de aceite: todos os endpoints aplicam a mesma regra de senha; nenhum r
 
 ### Story 1.6: Listar pacotes do proprio usuario (P1)
 
-**Estado: Parcial.** `GET /packets` lista somente pacotes de destinatario autenticado. Nao existe consulta HTTP equivalente para entregadores, embora a story abranja os dois papeis.
+**Estado: Concluida.** `GET /packets` lista os pacotes do destinatario autenticado e `GET /deliverer/packets` lista os pacotes do entregador autenticado; ambos sao paginados e derivam a identidade do JWT.
 
-Arquivos existentes: `src/infra/http/controllers/packet/packet-list-by-recipient.controller.ts`, `src/domain/order/application/use-cases/packet-list-by-recipient.usecase.ts`, `src/domain/order/application/repositories/packets-repository.ts`, `src/infra/database/prisma/repositories/prisma-packets-repository.ts`, `src/infra/http/controllers/packet/packet-list-by-recipient.controller.e2e-spec.ts`.
+Arquivos verificados: controllers e E2E de destinatario/entregador, casos de uso em `src/domain/order/application/use-cases/` e `PrismaPacketsRepository`.
 
 - [x] Manter `GET /packets` para `RECIPIENT`, derivando `recipientId` de `@CurrentUser()` e paginando em paginas de 20.
 - [x] Manter teste que confirma que um destinatario nao recebe pacotes de outro destinatario.
@@ -157,17 +158,17 @@ Critério de aceite: os dois arquivos de integracao passam com PostgreSQL de tes
 
 ### Story 2.2: Expor CRUD e listagem paginada de destinos (P1)
 
-**Estado: Parcial.** Existe apenas `POST /destinations`, `GET /destinations/:id`, `PATCH /destinations/:id` e `DELETE /destinations/:id`; os controllers e providers correspondentes foram implementados e registrados em `HttpModule`. Nao ha listagem paginada.
+**Estado: Concluida.** CRUD administrativo e listagem paginada de destinos estao registrados em `HttpModule`; a resposta passa por presenter e possui DTO Swagger.
 
-Arquivos existentes: `src/infra/http/controllers/destination/destination-create.controller.ts`, `destination-get.controller.ts`, `destination-delete.controller.ts`, `destination-edit.controller.ts`, schemas em `src/infra/http/schemas/`, e testes E2E completos em `src/infra/http/controllers/destination/`. Criar schema/test e endpoint restante na mesma pasta.
+Arquivos verificados: controllers e schemas de destino em `src/infra/http/`, `DestinationListUseCase`, repositorio Prisma e testes E2E em `src/infra/http/controllers/destination/`.
 
 - [x] Manter `POST /destinations` administrativo e conectado ao caso de uso de criacao.
 - [x] Corrigir o controller de criacao para converter destinatario inexistente em `404` em vez de responder `400` generico.
 - [x] Criar `GET /destinations/:id`, `PATCH /destinations/:id` e `DELETE /destinations/:id`, usando os casos de uso existentes; registrar os controllers e providers em `src/infra/http/http.module.ts`.
 - [x] Criar `DestinationListUseCase`, adicionar `findMany` a `DestinationsRepository` e implementar paginacao em `PrismaDestinationsRepository`; expor `GET /destinations?page=1` somente para ADMIN. 
-- [x] Validar UUIDs, campos obrigatórios não vazios, ZIP/CEP conforme formato escolhido e latitude entre -90 e 90 / longitude entre -180 e 180; no caso de uso, confirmar que o usuário vinculado existe e tem papel `RECIPIENT` (hoje só é verificada a existência).
+- [x] Validar UUIDs, campos obrigatorios nao vazios, ZIP/CEP conforme formato escolhido e latitude entre -90 e 90 / longitude entre -180 e 180; confirmar que o usuario vinculado existe e tem papel `RECIPIENT`.
 - [x] Mapear destinatário inexistente para `404`, papel de destinatário inválido para `400` (ou `422`, se esse for o padrão definido) e testar ambos; não responder `400` sem mensagem para qualquer erro do caso de uso.
-- [ ] Criar presenter/DTO se necessario para nao retornar dados internos e manter formato de resposta consistente nas rotas.
+- [x] Criar presenter/DTO para manter formato de resposta consistente e documentar os campos publicos no Swagger.
 - [x] Criar E2E por rota cobrindo sucesso, payload invalido, destinatario/destino inexistente, `401`, `403`; documentar todos os casos no Swagger.
 - [x] Acrescentar E2E para cobrir paginação e comportamento da listagem em `DestinationListController`.
 
@@ -179,9 +180,9 @@ Objetivo: expor o ciclo de vida do pacote com transicoes validas, isolamento ent
 
 ### Story 3.1: Expor criacao, consulta e exclusao de pacotes (P1)
 
-**Estado: Parcial.** Os casos de uso `PacketCreateUseCase`, `PacketGetUseCase` e `PacketDeleteUseCase` existem, mas nao ha controllers correspondentes registrados. `PacketPresenter` ja existe.
+**Estado: Concluida.** Criacao, consulta e exclusao de pacotes estao expostas por controllers registrados; presenters e DTOs descrevem os formatos publicos.
 
-Arquivos existentes: `src/domain/order/application/use-cases/packet-create.usecase.ts`, `packet-get.usecase.ts`, `packet-delete.usecase.ts`, `src/infra/http/presenters/packet-presenter.ts`, `src/infra/http/http.module.ts`. Criar `src/infra/http/controllers/packet/packet-create.controller.ts`, `packet-get.controller.ts`, `packet-delete.controller.ts`, schemas em `src/infra/http/schemas/` e respectivos `*.e2e-spec.ts`.
+Arquivos verificados: casos de uso, presenters, DTOs, schemas e controllers/E2E de pacotes em `src/domain/order/application/` e `src/infra/http/`.
 
 - [x] Criar `POST /packets` para ADMIN, validando UUID e existencia de `destinationId`; o status inicial deve ser `AWAITING_WITHDRAWAL` e nao deve ser escolhido pelo cliente.
 - [x] Criar `GET /packets/:id`; ADMIN pode consultar qualquer pacote, RECIPIENT so pode consultar pacote ligado ao seu destino, e DELIVERER so pacote atribuido a ele.
@@ -194,9 +195,9 @@ Critério de aceite: criar/consultar/excluir e possivel por HTTP com autorizacao
 
 ### Story 3.2: Expor transicoes de status com autorizacao (P1)
 
-**Estado: Parcial.** Os quatro casos de uso de transicao existem e tem testes unitarios, mas nao ha endpoints HTTP. O caso de retirada verifica existencia do usuario, nao que ele seja entregador; retorno/reabertura tambem precisam de politica de ator definida e aplicada.
+**Estado: Concluida.** As quatro transicoes estao expostas com politica por papel, validacao do estado anterior, comprovante obrigatorio na entrega e notificacao idempotente.
 
-Arquivos existentes: `src/domain/order/application/use-cases/packet-update-status-to-awaiting-withdrawal.usecase.ts`, `packet-update-status-to-withdrawn.usecase.ts`, `packet-update-status-to-returned.usecase.ts`, `packet-update-status-to-delivered.usecase.ts` e specs correspondentes. Criar controllers/schemas/E2E em `src/infra/http/controllers/packet/` e `src/infra/http/schemas/`.
+Arquivos verificados: quatro casos de uso de transicao e specs, controllers/schemas/E2E em `src/infra/http/` e storage em `src/infra/storage/`.
 
 - [x] Usar esta matriz de autorizacao: `DELIVERER` pode retirar pacote em espera e entregar somente pacote retirado por ele; somente `ADMIN` pode marcar retorno e reabrir pacote para `AWAITING_WITHDRAWAL`.
 - [x] Criar `POST /packets/:id/withdrawal`, `POST /packets/:id/delivered`, `POST /packets/:id/returned` e `POST /packets/:id/awaiting-withdrawal`; acoes de entregador devem obter o ID exclusivamente do JWT.
@@ -210,9 +211,9 @@ Critério de aceite: somente transicoes da matriz sao persistidas; identidade do
 
 ### Story 3.3: Completar busca, filtros e listagens de pacotes (P1)
 
-**Estado: Parcial.** Ha casos de uso/repositorio para aguardando, entregues/retirados por entregador, proximidade, destinatario e status generico; so a listagem do destinatario esta exposta. Nao ha consulta de retornados por caso de uso/rota.
+**Estado: Concluida.** Listagens para destinatario, entregador e administrador, incluindo pacotes aguardando, retornados e proximos, estao expostas com filtros e paginacao validados.
 
-Arquivos existentes: `src/domain/order/application/repositories/packets-repository.ts`, `src/domain/order/application/use-cases/packet-fetch-awaiting.usecase.ts`, `packet-fetch-delivered-by-deliverer.usecase.ts`, `packet-fetch-withdrawn-by-deliverer.usecase.ts`, `packet-fetch-nearby-by-deliverer.usecase.ts`, `packet-list-by-recipient.usecase.ts`, `src/infra/database/prisma/repositories/prisma-packets-repository.ts`. Criar controllers/query schemas/E2E em `src/infra/http/controllers/packet/` e `src/infra/http/schemas/`.
+Arquivos verificados: repositorio e casos de uso de consulta em `src/domain/order/application/`, `PrismaPacketsRepository` e controllers/schemas/E2E em `src/infra/http/controllers/packet/` e `src/infra/http/schemas/`.
 
 - [x] Preservar `GET /packets` para lista propria de RECIPIENT; criar `GET /packets/awaiting` para ADMIN/DELIVERER, `GET /deliverer/packets` para lista propria de DELIVERER e `GET /packets/returned` para ADMIN.
 - [x] Para ADMIN, permitir busca operacional por `status` e `delivererId` em rota administrativa separada; para DELIVERER, sempre derivar `delivererId` do JWT e ignorar/rejeitar ID arbitrario.
@@ -225,9 +226,9 @@ Critério de aceite: resultados e contagem da pagina refletem todos os filtros; 
 
 ### Story 3.4: Exigir comprovante fotografico de entrega (P1)
 
-**Estado: Pendente.** O modelo e o fluxo HTTP atuais nao armazenam comprovante.
+**Estado: Concluida.** A entrega exige uma foto validada, armazena objeto privado em storage compativel com S3 e disponibiliza leitura autorizada por URL temporaria.
 
-Arquivos a criar/alterar: `prisma/schema.prisma`, nova migration em `prisma/migrations/`, `src/domain/order/enterprise/entities/packet.ts` ou entidade de comprovante, mapper Prisma de pacote, caso de uso de entrega, modulo de storage em `src/infra/`, schema de upload e controller de entrega.
+Arquivos verificados: schema Prisma e migration, entidade/mapper de pacote, caso de uso de entrega, providers de storage e controller E2E de upload.
 
 - [x] Armazenar a imagem em bucket privado compativel com S3; nao gravar binario no PostgreSQL nem aceitar URL publica arbitraria. Configurar bucket/credenciais por variaveis de ambiente documentadas em `.env.example`.
 - [x] Persistir no banco apenas a chave do objeto e metadados necessarios (tipo MIME, tamanho, data); adicionar migration e atualizar mapper.
@@ -244,9 +245,9 @@ Objetivo: registrar e entregar ao destinatario um evento confiavel por alteracao
 
 ### Story 4.1: Criar notificacao em cada transicao de pacote (P1)
 
-**Estado: Pendente.** Existe somente o modelo Prisma `Notification`; nao ha logica de dominio/aplicacao nem persistencia da entidade.
+**Estado: Concluida.** Entidade, repositorio Prisma e caso de uso criam notificacoes de forma transacional com as mudancas de status e suportam idempotencia.
 
-Arquivos a criar/alterar: entidade e value objects em `src/domain/notification/enterprise/`, contratos/use cases em `src/domain/notification/application/`, adapter/mapper em `src/infra/database/prisma/`, `src/infra/database/database.module.ts`, `prisma/schema.prisma` e migration se for adicionada chave de idempotencia.
+Arquivos verificados: entidade em `src/domain/notification/enterprise/`, repositorio/casos de uso em `src/domain/notification/application/`, adapter/mapper Prisma, `DatabaseModule`, schema/migration e testes unitarios/E2E.
 
 - [x] Definir o conteudo da notificacao por status (titulo, texto, pacote, destinatario e data) e criar entidade/use case/repositorio sem acoplar dominio ao Prisma.
 - [x] Resolver o destinatario pelo destino do pacote; nao confiar em `recipientId` enviado pelo cliente.
@@ -258,16 +259,17 @@ Critério de aceite: toda transicao concluida produz exatamente uma notificacao 
 
 ### Story 4.2: Listar notificacoes e marcar como lidas (P2)
 
-**Estado: Pendente.** Nao existem endpoints nem caso de uso de leitura.
+**Estado: Parcial.** `GET /notifications` pagina e filtra notificacoes do destinatario autenticado; `PATCH /notifications/:id/read` marca como lida de forma idempotente. Um ID inexistente retorna `404`, mas uma notificacao existente de outro destinatario retorna `403`; a story exige `404` em ambos os casos para nao revelar existencia.
 
-Arquivos a criar: use cases/repository de consulta e leitura em `src/domain/notification/application/`, controllers/schemas/E2E em `src/infra/http/controllers/notification/` e `src/infra/http/schemas/`; registrar em `src/infra/http/http.module.ts`.
+Arquivos verificados: casos de uso/repositorio de notificacoes, controllers/schemas/E2E em `src/infra/http/controllers/notification/` e `src/infra/http/schemas/`, registrados em `HttpModule`.
 
-- [ ] Criar `GET /notifications?page=1` para `RECIPIENT`, derivando o destinatario do JWT e retornando mais recentes primeiro, 20 por pagina.
-- [ ] Criar `PATCH /notifications/:id/read`; alterar `readAt` somente se a notificacao pertencer ao usuario autenticado; definir resposta idempotente para item ja lido.
-- [ ] Retornar `404` para notificacao ausente ou pertencente a outro destinatario, sem revelar propriedade alheia.
-- [ ] Criar E2E para pagina vazia, nao lida/lida, repeticao, usuario sem papel RECIPIENT, sem token e tentativa de acesso cruzado; documentar Swagger.
+- [x] Criar `GET /notifications?page=1` para `RECIPIENT`, derivando destinatario do JWT e retornando resultados mais recentes primeiro, com paginacao.
+- [x] Criar `PATCH /notifications/:id/read`; alterar `readAt` somente para o dono e manter a operacao idempotente.
+- [x] Retornar `404` para notificacao inexistente.
+- [ ] Retornar o mesmo `404` quando o ID pertencer a outro destinatario; hoje essa situacao retorna `403`.
+- [x] Cobrir E2E para pagina, filtros de leitura, repeticao, papeis, ausencia de token e tentativa de acesso cruzado; documentar as rotas no Swagger.
 
-Critério de aceite: um destinatario lista e altera apenas as proprias notificacoes; paginacao e estado de leitura sao persistidos e testados.
+Critério de aceite: um destinatario lista e altera apenas as proprias notificacoes; paginacao e estado de leitura sao persistidos e testados. Para concluir, ausencia e propriedade alheia devem usar o mesmo `404`.
 
 ## Epic 5: Documentacao e verificacao da API
 
@@ -275,36 +277,35 @@ Objetivo: garantir que OpenAPI descreve exatamente a API e que os comandos de ve
 
 ### Story 5.1: Completar e verificar Swagger/OpenAPI (P1)
 
-**Estado: Parcial.** Swagger esta ativado em `/api`; rotas atuais tem decorators, mas falta validar o documento gerado e corrigir descricoes/schemas inconsistentes. Novas rotas ainda precisam ser documentadas junto com sua implementacao.
+**Estado: Parcial.** Swagger esta ativo em `/api`, a descricao geral foi ampliada e as respostas de usuarios, autenticacao, destinos, pacotes e notificacoes possuem DTOs. Falta um teste automatizado de contrato sobre o documento OpenAPI gerado.
 
 Arquivos existentes: `src/infra/main.ts`, controllers em `src/infra/http/controllers/`, DTOs em `src/infra/http/dtos/`, schemas em `src/infra/http/schemas/`. Criar teste em `src/infra/main.e2e-spec.ts` ou `test/swagger.e2e-spec.ts`.
 
-- [x] Manter titulo/versao, autenticacao Bearer e interface Swagger em `/api`.
-- [x] Manter documentacao existente de `GET /users`, `GET /users/:id`, `GET /profile` e do tipo de status/papeis.
-- [ ] Corrigir campos e codigos documentados divergentes, comecando por `newPassword` no schema Swagger de reset.
-- [ ] Para cada rota ja implementada, documentar request/query, resposta e DTO, autenticacao, papel permitido e erros `400/401/403/404/409` aplicaveis.
-- [ ] Documentar novas rotas na mesma story/PR em que forem criadas; nao deixar endpoint publicado sem schema OpenAPI.
+- [x] Manter titulo/versao, autenticacao Bearer, descricao da API e interface Swagger em `/api`.
+- [x] Documentar respostas e DTOs de rotas de usuario, perfil, autenticacao, destino, pacote e notificacao; manter schemas de request/query.
+- [x] Corrigir os campos documentados divergentes, incluindo `newPassword` e seu minimo de 6 caracteres.
+- [x] Documentar papel, autorizacao e erros aplicaveis nas rotas expostas; adicionar documentacao junto das novas rotas.
 - [ ] Adicionar teste que consulta `/api-json` (ou documento gerado em teste) e verifica rotas essenciais, schemas, Bearer auth e ausencia de propriedades secretas.
 
 Critério de aceite: teste de contrato confirma que o documento OpenAPI corresponde as rotas e payloads; Swagger UI carrega em `/api`.
 
 ### Story 5.2: Completar E2E e estabilizar verificacoes (P1)
 
-**Estado: Parcial.** Ha 18 arquivos E2E e 59 testes passando no momento da auditoria, cobrindo rotas completas do CRUD de destinos, além de cadastro/autenticação e perfis.
+**Estado: Concluida.** A suite completa foi executada nesta revisao: 37 arquivos/137 testes unitarios e 38 arquivos/228 testes E2E passaram; typecheck e build tambem passaram.
 
-Arquivos existentes: testes `*.e2e-spec.ts` sob `src/infra/http/controllers/`, `test/setup.e2e.ts`, `vitest.config.e2e.mts`, `vitest.config.mts`. Arquivo com falha observada: `src/domain/user/application/use-cases/user-list.usecase.spec.ts`; implementacao relacionada: `src/infra/database/prisma/repositories/prisma-users-repository.ts`.
+Arquivos verificados: testes `*.e2e-spec.ts` sob `src/infra/http/controllers/`, `test/setup.e2e.ts`, `vitest.config.e2e.mts` e `vitest.config.mts`.
 
 - [x] Corrigir a ordenacao/paginacao de usuarios para ter desempate estavel (por exemplo, `createdAt` e `id`) e atualizar o repositorio in-memory para seguir o mesmo contrato; nao relaxar a assercao para mascarar resultado nao deterministico.
-- [ ] Criar/expandir E2E para todas as rotas de pacote e notificacoes das Stories 3–4, cobrindo sucesso, validacao, `404`, conflito/estado invalido, `401`, `403` e isolamento de propriedade.
-- [ ] Completar testes E2E de senha e perfil: identidade do JWT, ausencia de hashes, troca propria, reset ADMIN e payload invalido.
-- [ ] Adicionar E2E sem token para `GET /profile` e `DELETE /profile`, e para `PATCH /users/:id/password`; testar token de papel incorreto onde houver política de papel.
-- [ ] Adicionar E2E para usuário inexistente e UUID inválido em `GET/PUT/DELETE /users/:id` e `PATCH /users/:id/password`; confirmar códigos `404` e `400` definidos na Story 1.5.
+- [x] Criar/expandir E2E para as rotas de pacote e notificacoes, incluindo validacao, erros, autorizacao e isolamento de propriedade.
+- [x] Cobrir senha e perfil com identidade JWT, ausencia de hashes, troca propria, reset ADMIN e payload invalido.
+- [x] Cobrir ausencia de token para rotas de perfil e reset de senha, alem de papeis incorretos.
+- [x] Cobrir usuario inexistente e UUID invalido nas rotas administrativas de usuario.
 - [x] Cobrir em E2E as regras corrigidas da criação de destinos: ID de usuário existente que não é `RECIPIENT`, destinatário inexistente e coordenadas fora dos limites.
-- [ ] Cobrir em E2E paginação de pacotes com decimal, texto, zero e página válida, além da página padrão.
-- [ ] Cobrir emissão/validade do token, papel alterado e usuário excluído conforme Story 1.7.
+- [x] Cobrir em E2E paginacao, filtros invalidos/validos e pagina padrao nas listagens de pacotes.
+- [x] Cobrir emissao/validade do token, papel alterado e usuario excluido conforme Story 1.7.
 - [x] Manter `test/setup.e2e.ts` exigindo banco com nome terminado em `-test`, aplicando migrations e limpando tabelas antes de cada teste.
-- [ ] Garantir determinismo em factories/dados de teste e nao depender de ordem criada no mesmo milissegundo ou de dados compartilhados.
-- [ ] Antes de concluir cada Epic, executar `npm run typecheck`, `npm run test` e `npm run test:e2e`; registrar falhas ambientais separadamente de falhas de produto.
+- [x] Manter factories e testes deterministas, incluindo desempate estavel nas listagens.
+- [x] Executar `npm run typecheck`, `npm run test` e `npm run test:e2e`; as suites completas passaram nesta revisao.
 
 Critério de aceite: os tres comandos passam em ambiente configurado; todas as rotas implementadas tem cobertura dos caminhos de autorizacao e erros relevantes; testes E2E nao tocam banco que nao termine em `-test`.
 
@@ -314,16 +315,16 @@ Objetivo: permitir que alguem clone, configure, migre, execute e teste o projeto
 
 ### Story 6.1: Alinhar README com o estado real e documentar setup (P2)
 
-**Estado: Parcial.** Clone, `npm run dev`, porta `3333`, `/api` e provisionamento do ADMIN com seed ja estao documentados. O README ainda descreve CRUD de pacote/destino como implementado e tambem lista features ja disponiveis como planejadas; faltam instrucoes completas de variaveis/chaves JWT e configuracao do banco E2E.
+**Estado: Concluida.** README reflete as rotas atuais, regras de acesso, autenticacao, storage, notificacoes, configuracao local, provisionamento inicial e uso seguro de banco E2E.
 
-Arquivos a alterar: `README.md`, `.env.example`; conferir consistencia com `package.json`, `prisma.config.ts`, `vitest.config.e2e.mts` e `test/setup.e2e.ts`.
+Arquivos verificados/atualizados: `README.md`, `.env.example`, `package.json`, `prisma.config.ts`, `vitest.config.e2e.mts` e `test/setup.e2e.ts`.
 
 - [x] Manter URL `https://github.com/Robson16/fast-feet-api.git`, comando `npm run dev`, porta `3333` e Swagger `http://localhost:3333/api`.
-- [ ] Reescrever as listas “Implemented Features” e “Planned Features” conforme os endpoints realmente expostos; remover duplicacao de requisito de foto e nao chamar casos de uso sem rota HTTP de feature disponivel.
-- [ ] Documentar Node.js `>=20.10.0`, instalacao, copia/preenchimento de variaveis do `.env.example`, geracao/configuracao das chaves JWT RS256 e conexao PostgreSQL.
-- [ ] Documentar comandos atuais: `docker-compose up -d`, `npm run prisma:migrate`, `npm run prisma:seed`, `npm run dev`, `npm run typecheck`, `npm run test` e `npm run test:e2e`.
-- [ ] Explicar que E2E requer `.env.test.local` apontando para banco dedicado com nome terminado em `-test`; explicar como criar/migrar esse banco sem apontar para dados reais.
-- [x] Documentar provisionamento do primeiro ADMIN com `APP_ADMIN_PASSWORD`, comportamento idempotente do seed e cuidados para nao versionar segredo.
-- [ ] Atualizar a secao de regras de negocio com a matriz de papeis definida nas Stories 1.4 e 3.2; manter README e Swagger consistentes.
+- [x] Substituir listas obsoletas de features por rotas e funcionalidades atualmente expostas.
+- [x] Documentar Node.js `>=20.10.0`, instalacao, `.env.example`, chaves JWT RS256 e conexao PostgreSQL/LocalStack.
+- [x] Documentar comandos de instalacao, migracao, seed, desenvolvimento, typecheck, testes, E2E e build.
+- [x] Explicar que E2E requer `.env.test.local` apontando para banco descartavel terminado em `-test`; o setup aplica migrations e limpa as tabelas.
+- [x] Documentar provisionamento do primeiro ADMIN com `APP_ADMIN_CPF` e `APP_ADMIN_PASSWORD`, comportamento idempotente do seed e cuidados para nao versionar dados pessoais/segredos.
+- [x] Atualizar regras de negocio e papeis; manter README e Swagger consistentes.
 
 Critério de aceite: uma pessoa sem contexto previo consegue iniciar API, migrations, admin inicial e suites de teste seguindo os passos publicados, e a lista de features nao promete rotas inexistentes.
