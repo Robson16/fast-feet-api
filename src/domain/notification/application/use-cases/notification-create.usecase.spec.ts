@@ -22,7 +22,7 @@ describe("Create Notification", () => {
     expect(result.isRight()).toBe(true);
     expect(inMemoryNotificationsRepository.items).toHaveLength(1);
     expect(inMemoryNotificationsRepository.items[0].title).toBe(
-      "Pacote retirado para entrega",
+      "Packet picked up for delivery",
     );
     expect(inMemoryNotificationsRepository.items[0].content).toContain(
       "packet-1",

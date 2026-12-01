@@ -78,7 +78,7 @@ describe("Packet Withdrawal Controller (E2E)", () => {
       recipientId: recipient.id.toString(),
       packetId: packet.id.toString(),
       idempotencyKey: "e2e-withdrawn-1",
-      title: "Pacote retirado para entrega",
+      title: "Packet picked up for delivery",
       readAt: null,
     });
 
@@ -139,7 +139,7 @@ describe("Packet Withdrawal Controller (E2E)", () => {
       recipientId: recipient.id.toString(),
       packetId: packet.id.toString(),
       idempotencyKey: expect.any(String),
-      title: "Pacote retirado para entrega",
+      title: "Packet picked up for delivery",
       readAt: null,
     });
 

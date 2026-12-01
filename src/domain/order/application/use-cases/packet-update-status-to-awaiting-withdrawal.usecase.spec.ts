@@ -70,7 +70,7 @@ describe("Define Packet as Awaiting Withdrawal", () => {
       recipientId: destination.recipientId,
       packetId: packet.id,
       idempotencyKey: "req-awaiting-1",
-      title: "Pacote aguardando retirada",
+      title: "Packet awaiting pickup",
     });
   });
 

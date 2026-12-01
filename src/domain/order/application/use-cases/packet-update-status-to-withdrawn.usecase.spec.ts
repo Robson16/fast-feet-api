@@ -76,7 +76,7 @@ describe("Withdrawal Packet", () => {
       recipientId: destination.recipientId,
       packetId: packet.id,
       idempotencyKey: "req-withdrawn-1",
-      title: "Pacote retirado para entrega",
+      title: "Packet picked up for delivery",
     });
   });
 

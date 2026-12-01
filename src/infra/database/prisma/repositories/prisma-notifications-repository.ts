@@ -1,10 +1,10 @@
 import { Injectable } from "@nestjs/common";
 
+import { DEFAULT_PER_PAGE } from "@/core/repositories/pagination-params";
 import {
-  DEFAULT_PER_PAGE,
-  PaginationParams,
-} from "@/core/repositories/pagination-params";
-import { NotificationsRepository } from "@/domain/notification/application/repositories/notifications-repository";
+  FindManyNotificationsByRecipientParams,
+  NotificationsRepository,
+} from "@/domain/notification/application/repositories/notifications-repository";
 import { Notification } from "@/domain/notification/enterprise/entities/notification";
 
 import { PrismaNotificationMapper } from "../mappers/prisma-notification-mapper";
@@ -54,10 +54,13 @@ export class PrismaNotificationsRepository implements NotificationsRepository {
 
   async findManyByRecipientId(
     recipientId: string,
-    { page }: PaginationParams,
+    { page, unreadOnly }: FindManyNotificationsByRecipientParams,
   ): Promise<Notification[]> {
     const notifications = await this.prisma.notification.findMany({
-      where: { recipientId },
+      where: {
+        recipientId,
+        ...(unreadOnly ? { readAt: null } : {}),
+      },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: DEFAULT_PER_PAGE,
       skip: (page - 1) * DEFAULT_PER_PAGE,

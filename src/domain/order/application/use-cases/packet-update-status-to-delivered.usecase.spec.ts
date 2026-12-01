@@ -92,7 +92,7 @@ describe("Deliver Packet", () => {
       recipientId: destination.recipientId,
       packetId: packet.id,
       idempotencyKey: "req-delivered-1",
-      title: "Pacote entregue",
+      title: "Packet delivered",
     });
   });
 

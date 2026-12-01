@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
 
 import { NotificationCreateUseCase } from "@/domain/notification/application/use-cases/notification-create.usecase";
+import { NotificationListByRecipientUseCase } from "@/domain/notification/application/use-cases/notification-list-by-recipient.usecase";
+import { NotificationReadUseCase } from "@/domain/notification/application/use-cases/notification-read.usecase";
 import { DestinationCreateUseCase } from "@/domain/order/application/use-cases/destination-create.usecase";
 import { DestinationDeleteUseCase } from "@/domain/order/application/use-cases/destination-delete.usecase";
 import { DestinationEditUseCase } from "@/domain/order/application/use-cases/destination-edit.usecase";
@@ -39,6 +41,8 @@ import { DestinationDeleteController } from "./controllers/destination/destinati
 import { DestinationEditController } from "./controllers/destination/destination-edit.controller";
 import { DestinationGetController } from "./controllers/destination/destination-get.controller";
 import { DestinationListController } from "./controllers/destination/destination-list.controller";
+import { NotificationListController } from "./controllers/notification/notification-list.controller";
+import { NotificationReadController } from "./controllers/notification/notification-read.controller";
 import { PacketAwaitingWithdrawalController } from "./controllers/packet/packet-awaiting-withdrawal.controller";
 import { PacketCreateController } from "./controllers/packet/packet-create.controller";
 import { PacketDeleteController } from "./controllers/packet/packet-delete.controller";
@@ -114,10 +118,18 @@ import { UserResetPasswordController } from "./controllers/user/user-reset-passw
     DestinationGetController,
     DestinationEditController,
     DestinationDeleteController,
+
+    // Notifications - Static routes (register before :id routes)
+    NotificationListController,
+
+    // Notifications - Parameterized routes (/notifications/:id)
+    NotificationReadController,
   ],
   providers: [
     // Notifications
     NotificationCreateUseCase,
+    NotificationListByRecipientUseCase,
+    NotificationReadUseCase,
 
     // Users & Authentication
     UserRegisterUseCase,

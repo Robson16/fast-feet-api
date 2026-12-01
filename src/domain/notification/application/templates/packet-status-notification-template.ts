@@ -13,23 +13,23 @@ export function buildPacketStatusNotificationTemplate(
   switch (status) {
     case "AWAITING_WITHDRAWAL":
       return {
-        title: "Pacote aguardando retirada",
-        content: `Seu pacote ${packetId} está disponível e aguardando retirada pelo entregador.`,
+        title: "Packet awaiting pickup",
+        content: `Your packet ${packetId} is available and awaiting pickup by a courier.`,
       };
     case "WITHDRAWN":
       return {
-        title: "Pacote retirado para entrega",
-        content: `Seu pacote ${packetId} foi retirado pelo entregador e está a caminho.`,
+        title: "Packet picked up for delivery",
+        content: `Your packet ${packetId} has been picked up by the courier and is on its way.`,
       };
     case "DELIVERED":
       return {
-        title: "Pacote entregue",
-        content: `Seu pacote ${packetId} foi entregue no endereço de destino.`,
+        title: "Packet delivered",
+        content: `Your packet ${packetId} has been delivered to its destination.`,
       };
     case "RETURNED":
       return {
-        title: "Pacote devolvido",
-        content: `Seu pacote ${packetId} foi marcado como devolvido.`,
+        title: "Packet returned",
+        content: `Your packet ${packetId} has been marked as returned.`,
       };
   }
 }

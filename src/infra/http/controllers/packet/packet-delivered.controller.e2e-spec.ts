@@ -97,7 +97,7 @@ describe("Deliver Packet (E2E)", () => {
       recipientId: recipient.id.toString(),
       packetId: packet.id.toString(),
       idempotencyKey: "e2e-delivered-1",
-      title: "Pacote entregue",
+      title: "Packet delivered",
       readAt: null,
     });
 

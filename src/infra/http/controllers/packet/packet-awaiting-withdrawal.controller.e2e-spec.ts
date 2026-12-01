@@ -82,7 +82,7 @@ describe("Packet Awaiting Withdrawal Controller (E2E)", () => {
       recipientId: recipient.id.toString(),
       packetId: packet.id.toString(),
       idempotencyKey: "e2e-awaiting-1",
-      title: "Pacote aguardando retirada",
+      title: "Packet awaiting pickup",
       readAt: null,
     });
 
@@ -139,7 +139,7 @@ describe("Packet Awaiting Withdrawal Controller (E2E)", () => {
       recipientId: recipient.id.toString(),
       packetId: packet.id.toString(),
       idempotencyKey: expect.any(String),
-      title: "Pacote aguardando retirada",
+      title: "Packet awaiting pickup",
       readAt: null,
     });
 

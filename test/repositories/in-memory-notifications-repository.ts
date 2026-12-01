@@ -1,8 +1,8 @@
+import { DEFAULT_PER_PAGE } from "@/core/repositories/pagination-params";
 import {
-  DEFAULT_PER_PAGE,
-  PaginationParams,
-} from "@/core/repositories/pagination-params";
-import { NotificationsRepository } from "@/domain/notification/application/repositories/notifications-repository";
+  FindManyNotificationsByRecipientParams,
+  NotificationsRepository,
+} from "@/domain/notification/application/repositories/notifications-repository";
 import { Notification } from "@/domain/notification/enterprise/entities/notification";
 
 export class InMemoryNotificationsRepository implements NotificationsRepository {
@@ -30,10 +30,16 @@ export class InMemoryNotificationsRepository implements NotificationsRepository 
 
   async findManyByRecipientId(
     recipientId: string,
-    { page }: PaginationParams,
+    { page, unreadOnly }: FindManyNotificationsByRecipientParams,
   ): Promise<Notification[]> {
     return this.items
-      .filter((item) => item.recipientId.toString() === recipientId)
+      .filter((item) => {
+        if (item.recipientId.toString() !== recipientId) return false;
+        if (unreadOnly && item.readAt !== null && item.readAt !== undefined) {
+          return false;
+        }
+        return true;
+      })
       .sort((a, b) => {
         const dateDiff = b.createdAt.getTime() - a.createdAt.getTime();
         if (dateDiff !== 0) return dateDiff;

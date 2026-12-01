@@ -82,7 +82,7 @@ describe("Packet Returned Controller (E2E)", () => {
       recipientId: recipient.id.toString(),
       packetId: packet.id.toString(),
       idempotencyKey: "e2e-returned-1",
-      title: "Pacote devolvido",
+      title: "Packet returned",
       readAt: null,
     });
 

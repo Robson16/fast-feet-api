@@ -70,7 +70,7 @@ describe("Return Packet", () => {
       recipientId: destination.recipientId,
       packetId: packet.id,
       idempotencyKey: "req-returned-1",
-      title: "Pacote devolvido",
+      title: "Packet returned",
     });
   });
 

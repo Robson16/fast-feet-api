@@ -64,8 +64,8 @@ describe("PrismaNotificationsRepository (Integration)", () => {
       recipientId: recipient.id,
       packetId: packet.id,
       idempotencyKey: `packet:${packet.id.toString()}:withdrawn:1`,
-      title: "Pacote retirado para entrega",
-      content: `Seu pacote ${packet.id.toString()} foi retirado.`,
+      title: "Packet picked up for delivery",
+      content: `Your packet ${packet.id.toString()} has been picked up.`,
     });
 
     await notificationsRepository.create(notification);
