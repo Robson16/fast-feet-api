@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.2.0](https://github.com/Robson16/fast-feet-api/compare/v1.1.0...v1.2.0) (2026-12-01)
+
+### Features
+
+* add controller schemas; document Swagger response DTOs ([d8865d6](https://github.com/Robson16/fast-feet-api/commit/d8865d6c4ac1df36c2215b61386be372586f99b4))
+* list recipient notifications; mark notifications as read ([24adbd4](https://github.com/Robson16/fast-feet-api/commit/24adbd48edf1bba87efb1fcfe16d957bbc634290))
+* **notification:** add notification domain, schema migration, and transaction manager ([9c05a59](https://github.com/Robson16/fast-feet-api/commit/9c05a598902c26be8b65a733a6a67a3f4b13cd56))
+* **notification:** add notification persistence, integration tests, and create use case ([b15718c](https://github.com/Robson16/fast-feet-api/commit/b15718ce70bc6cae1ced1dc93d5f27a6165c96a5))
+* **notification:** create transactional notifications on packet status transitions ([3a39ff7](https://github.com/Robson16/fast-feet-api/commit/3a39ff7fd256a13c6d55415e20541dc5477d453b))
+
 ## [1.1.0](https://github.com/Robson16/fast-feet-api/compare/v1.0.0...v1.1.0) (2026-11-28)
 
 ### Features
