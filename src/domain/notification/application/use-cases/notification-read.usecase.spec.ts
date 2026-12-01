@@ -2,7 +2,6 @@ import { notificationMaker } from "test/factories/notification/notification-make
 import { InMemoryNotificationsRepository } from "test/repositories/in-memory-notifications-repository";
 
 import { UniqueEntityID } from "@/core/entities/unique-entity-id";
-import { NotAllowedError } from "@/core/errors/not-allowed-error";
 import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
 
 import { NotificationReadUseCase } from "./notification-read.usecase";
@@ -67,20 +66,31 @@ describe("Read Notification", () => {
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
   });
 
-  it("should not be able to read a notification from another recipient", async () => {
+  it("should return not found for a notification from another recipient", async () => {
     const notification = notificationMaker({
       recipientId: new UniqueEntityID("recipient-1"),
     });
 
     await inMemoryNotificationsRepository.create(notification);
 
+    const notFoundResult = await sut.execute({
+      recipientId: "recipient-2",
+      notificationId: "non-existing-id",
+    });
     const result = await sut.execute({
       recipientId: "recipient-2",
       notificationId: notification.id.toString(),
     });
 
     expect(result.isLeft()).toBe(true);
-    expect(result.value).toBeInstanceOf(NotAllowedError);
+    if (result.isRight() || notFoundResult.isRight()) {
+      throw new Error(
+        "Expected both notification lookups to return not found.",
+      );
+    }
+
+    expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+    expect(result.value.message).toBe(notFoundResult.value.message);
     expect(inMemoryNotificationsRepository.items[0].readAt).toBeNull();
   });
 });

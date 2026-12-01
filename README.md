@@ -24,6 +24,12 @@ The **FastFeet API** is a REST API for managing last-mile packet deliveries. It 
 
 List routes support pagination and their documented filters. The OpenAPI documentation is available at [http://localhost:3333/api](http://localhost:3333/api).
 
+## API documentation and examples
+
+- **Swagger UI:** [http://localhost:3333/api](http://localhost:3333/api)
+- **OpenAPI document:** [http://localhost:3333/api-json](http://localhost:3333/api-json)
+- **HTTP requests:** use [`client.http`](./client.http) with the REST Client extension in VS Code. Replace its token and resource ID placeholders with values from your local API.
+
 ## Authorization and business rules
 
 - Protected routes require a JWT bearer token obtained from `POST /auth`. Tokens use RS256, expire, and are checked against the current user account and role.
@@ -34,7 +40,52 @@ List routes support pagination and their documented filters. The OpenAPI documen
 - Packet status changes create recipient notifications. Recipients can list only their notifications and mark them as read.
 - Public account registration creates a `DELIVERER`; only an administrator can create users with other roles.
 
-See [BACKLOG.md](./BACKLOG.md) for audited follow-up work.
+## Architecture and project structure
+
+The HTTP layer validates requests and delegates work to application use cases. Domain entities and repository contracts stay separate from the infrastructure adapters, which provide PostgreSQL persistence, authentication, and object storage.
+
+```text
+.
+├── prisma/                  # Prisma schema, migrations, and administrator seed
+├── scripts/                 # LocalStack and E2E database initialization
+├── src/
+│   ├── core/                # Shared entities, errors, and repository utilities
+│   ├── domain/
+│   │   ├── notification/    # Notification rules and use cases
+│   │   ├── order/           # Packet and destination rules and use cases
+│   │   └── user/            # User, authentication, and profile rules
+│   └── infra/
+│       ├── auth/            # JWT strategy, guards, and role enforcement
+│       ├── cryptography/    # Password hashing and cryptographic adapters
+│       ├── database/        # Prisma adapters and transaction management
+│       ├── env/             # Environment configuration and validation
+│       ├── http/            # Controllers, schemas, DTOs, and presenters
+│       ├── storage/         # Private S3-compatible photo storage
+│       ├── main.ts          # Application bootstrap
+│       └── swagger.ts       # OpenAPI and Swagger setup
+├── test/                    # Factories, test doubles, and E2E setup
+├── client.http              # Ready-to-run API requests
+└── docker-compose.yml       # PostgreSQL and LocalStack for local development
+```
+
+Unit tests live alongside the source files. End-to-end tests use the disposable PostgreSQL database configured in `.env.test.local`.
+
+## Configuration and secrets
+
+Copy `.env.example` to `.env` and set the values required for your environment. The main settings are:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string. |
+| `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | Base64-encoded PEM keys used to sign and verify RS256 tokens. |
+| `JWT_ACCESS_TOKEN_TTL_SECONDS` | Access-token lifetime; defaults to 900 seconds and accepts 60 seconds to 24 hours. |
+| `APP_ADMIN_CPF`, `APP_ADMIN_PASSWORD` | Initial administrator credentials used by the seed. |
+| `AWS_BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID` | S3-compatible storage configuration. |
+| `AWS_ENDPOINT` | Optional endpoint override, such as LocalStack for local development. |
+
+Keep private keys and administrator credentials out of version control. For deployed environments, provide secrets through the platform's secret manager rather than committed files.
+
+See [BACKLOG.md](./BACKLOG.md) for the audited project status and tracked work.
 
 ## Application context
 
@@ -53,31 +104,31 @@ The API is designed for web and mobile applications. See the proposed applicatio
 - **S3-compatible object storage**
 - **Vitest testing**
 
-## 📦 Installation and Usage
+## Local development
 
 ### Prerequisites
 
 - **Node.js** (>= 20.10.0)
 - **Docker** and **Docker Compose**
+- **npm**
 
-### Step by Step
+### Setup
 
-1. **Clone the repository**:
-
-```bash
-  git clone https://github.com/Robson16/fast-feet-api.git
-  cd fast-feet-api
-```
-
-2. **Install the dependencies**:
+1. Clone the repository and install dependencies:
 
 ```bash
-  npm install
+git clone https://github.com/Robson16/fast-feet-api.git
+cd fast-feet-api
+npm install
 ```
 
-3. **Configure the local environment**:
+2. Copy the example environment file:
 
-Copy `.env.example` to `.env`. The example is configured for the local PostgreSQL and LocalStack services in Docker Compose. Generate an RSA key pair and base64-encode each PEM file without line breaks for `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY`:
+```bash
+cp .env.example .env
+```
+
+3. Generate an RSA key pair and base64-encode each PEM file without line breaks. Put the resulting values in `.env` as `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY`:
 
 ```bash
 openssl genrsa -out private.pem 2048
@@ -86,64 +137,50 @@ base64 -w 0 private.pem
 base64 -w 0 public.pem
 ```
 
-Set the encoded private and public keys in `.env`, along with a valid `APP_ADMIN_CPF` and a strong temporary `APP_ADMIN_PASSWORD`. These administrator values are personal credentials; keep them local and never commit or share them. `JWT_ACCESS_TOKEN_TTL_SECONDS` defaults to `900` seconds (15 minutes) and accepts values from 60 seconds to 24 hours. Keep the generated private key local as well. The example storage credentials are for local development only.
+Set a valid `APP_ADMIN_CPF` and a strong temporary `APP_ADMIN_PASSWORD` in `.env`. These are personal credentials; keep them local and never commit or share them. The generated private key must also remain private. Example storage credentials are for local development only.
 
-4. **Start PostgreSQL and LocalStack**:
-
-```bash
-  docker-compose up -d
-```
-
-5. **Apply the database migrations**:
+4. Start PostgreSQL and LocalStack:
 
 ```bash
-  npm run prisma:migrate
+docker-compose up -d
 ```
 
-6. **Create the initial administrator**:
+5. Apply database migrations and provision the initial administrator:
 
 ```bash
-  npm run prisma:seed
+npm run prisma:migrate
+npm run prisma:seed
 ```
 
-The seed reads `APP_ADMIN_CPF` and `APP_ADMIN_PASSWORD` from `.env`, validates the CPF, hashes the password before saving, and creates the initial administrator only when no administrator exists. If an administrator already exists, the seed does not change its password. To rotate the password, sign in and use `PATCH /profile/password`.
+The seed validates the CPF, hashes the password, and creates an administrator only if one does not already exist. It will not change an existing administrator's password. To change it, sign in and use `PATCH /profile/password`.
 
-After starting the API, verify the account by signing in at `POST /auth` with the configured `APP_ADMIN_CPF` and temporary password, then request `GET /profile` with the returned bearer token and confirm the role is `ADMIN`.
-
-After verifying the initial account, remove the value of `APP_ADMIN_PASSWORD` from your local `.env`. Keep `APP_ADMIN_CPF` private while it is needed for login. For deployed environments, provide the initial secret through the deployment's secret manager rather than a file.
-
-7. **Start the development server**:
+6. Start the development server:
 
 ```bash
-  npm run dev
+npm run dev
 ```
 
-8. **Open the API** at [http://localhost:3333](http://localhost:3333) or the Swagger UI at [http://localhost:3333/api](http://localhost:3333/api).
+The API listens on port `3333`. Sign in with `POST /auth`, then call `GET /profile` using the returned bearer token to verify the initial administrator account. After verification, remove the temporary `APP_ADMIN_PASSWORD` value from your local `.env`; keep the CPF private while it is used for login.
 
-## 🧪 Tests
+## Tests and quality checks
 
-Run the unit and application tests:
+Run unit tests, type checking, and the production build:
 
 ```bash
 npm run test
-```
-
-Run the end-to-end suite:
-
-```bash
-npm run test:e2e
-```
-
-E2E tests require a separate disposable PostgreSQL database configured in `.env.test.local`; its database name must end in `-test`. The setup runs migrations and clears application tables between tests. Never point this file at a development or production database.
-
-Other useful checks:
-
-```bash
 npm run typecheck
 npm run build
 ```
 
-To generate a coverage report:
+Run the end-to-end suite sequentially:
+
+```bash
+npm run test:e2e -- --maxWorkers=1
+```
+
+E2E tests require a separate disposable PostgreSQL database configured in `.env.test.local`; its database name must end in `-test`. The setup runs migrations and clears application tables between tests. Never point this file at a development or production database.
+
+Generate a coverage report when needed:
 
 ```bash
 npm run test:cov

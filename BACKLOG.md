@@ -14,8 +14,8 @@ Este documento registra o estado atual do repositorio e o trabalho restante, aud
 | Epic 1: Autenticacao e usuarios | Concluido |
 | Epic 2: Persistencia e destinos | Concluido |
 | Epic 3: Gestao de pacotes | Concluido |
-| Epic 4: Notificacoes | Parcial |
-| Epic 5: Documentacao e verificacao | Parcial |
+| Epic 4: Notificacoes | Concluido |
+| Epic 5: Documentacao e verificacao | Concluido |
 | Epic 6: Documentacao de desenvolvimento | Concluido |
 
 ### Linha de base verificada
@@ -28,7 +28,7 @@ Este documento registra o estado atual do repositorio e o trabalho restante, aud
 - `npm run typecheck`: passou.
 - `npm run test`: 37 arquivos e 137 testes passaram.
 - `npm run build`: passou.
-- `npm run test:e2e`: 38 arquivos e 228 testes passaram.
+- `npm run test:e2e -- --maxWorkers=1`: 39 arquivos e 231 testes passaram.
 
 ## Epic 1: Autenticacao e gestao de usuarios
 
@@ -259,17 +259,17 @@ Critério de aceite: toda transicao concluida produz exatamente uma notificacao 
 
 ### Story 4.2: Listar notificacoes e marcar como lidas (P2)
 
-**Estado: Parcial.** `GET /notifications` pagina e filtra notificacoes do destinatario autenticado; `PATCH /notifications/:id/read` marca como lida de forma idempotente. Um ID inexistente retorna `404`, mas uma notificacao existente de outro destinatario retorna `403`; a story exige `404` em ambos os casos para nao revelar existencia.
+**Estado: Concluida.** `GET /notifications` pagina e filtra notificacoes do destinatario autenticado; `PATCH /notifications/:id/read` marca como lida de forma idempotente. IDs inexistentes e notificacoes de outro destinatario retornam o mesmo `404`, sem revelar a existencia do recurso.
 
 Arquivos verificados: casos de uso/repositorio de notificacoes, controllers/schemas/E2E em `src/infra/http/controllers/notification/` e `src/infra/http/schemas/`, registrados em `HttpModule`.
 
 - [x] Criar `GET /notifications?page=1` para `RECIPIENT`, derivando destinatario do JWT e retornando resultados mais recentes primeiro, com paginacao.
 - [x] Criar `PATCH /notifications/:id/read`; alterar `readAt` somente para o dono e manter a operacao idempotente.
 - [x] Retornar `404` para notificacao inexistente.
-- [ ] Retornar o mesmo `404` quando o ID pertencer a outro destinatario; hoje essa situacao retorna `403`.
+- [x] Retornar o mesmo `404` quando o ID pertencer a outro destinatario, sem revelar a existencia do recurso.
 - [x] Cobrir E2E para pagina, filtros de leitura, repeticao, papeis, ausencia de token e tentativa de acesso cruzado; documentar as rotas no Swagger.
 
-Critério de aceite: um destinatario lista e altera apenas as proprias notificacoes; paginacao e estado de leitura sao persistidos e testados. Para concluir, ausencia e propriedade alheia devem usar o mesmo `404`.
+Critério de aceite: um destinatario lista e altera apenas as proprias notificacoes; paginacao e estado de leitura sao persistidos e testados; ausencia e propriedade alheia retornam o mesmo `404`.
 
 ## Epic 5: Documentacao e verificacao da API
 
@@ -277,21 +277,21 @@ Objetivo: garantir que OpenAPI descreve exatamente a API e que os comandos de ve
 
 ### Story 5.1: Completar e verificar Swagger/OpenAPI (P1)
 
-**Estado: Parcial.** Swagger esta ativo em `/api`, a descricao geral foi ampliada e as respostas de usuarios, autenticacao, destinos, pacotes e notificacoes possuem DTOs. Falta um teste automatizado de contrato sobre o documento OpenAPI gerado.
+**Estado: Concluida.** Swagger esta ativo em `/api`, a descricao geral foi ampliada e as respostas de usuarios, autenticacao, destinos, pacotes e notificacoes possuem DTOs. Um teste E2E consulta `/api-json` e valida rotas essenciais, schemas, autenticacao Bearer e ausencia de propriedades secretas em `UserResponseDto`.
 
-Arquivos existentes: `src/infra/main.ts`, controllers em `src/infra/http/controllers/`, DTOs em `src/infra/http/dtos/`, schemas em `src/infra/http/schemas/`. Criar teste em `src/infra/main.e2e-spec.ts` ou `test/swagger.e2e-spec.ts`.
+Arquivos existentes: `src/infra/main.ts`, `src/infra/swagger.ts`, controllers em `src/infra/http/controllers/`, DTOs em `src/infra/http/dtos/`, schemas em `src/infra/http/schemas/` e `test/swagger.e2e-spec.ts`.
 
 - [x] Manter titulo/versao, autenticacao Bearer, descricao da API e interface Swagger em `/api`.
 - [x] Documentar respostas e DTOs de rotas de usuario, perfil, autenticacao, destino, pacote e notificacao; manter schemas de request/query.
 - [x] Corrigir os campos documentados divergentes, incluindo `newPassword` e seu minimo de 6 caracteres.
 - [x] Documentar papel, autorizacao e erros aplicaveis nas rotas expostas; adicionar documentacao junto das novas rotas.
-- [ ] Adicionar teste que consulta `/api-json` (ou documento gerado em teste) e verifica rotas essenciais, schemas, Bearer auth e ausencia de propriedades secretas.
+- [x] Adicionar teste que consulta `/api-json` e verifica rotas essenciais, schemas, Bearer auth e ausencia de propriedades secretas.
 
-Critério de aceite: teste de contrato confirma que o documento OpenAPI corresponde as rotas e payloads; Swagger UI carrega em `/api`.
+Critério de aceite: teste de contrato confirma que o documento OpenAPI corresponde as rotas e payloads; Swagger UI carrega em `/api`. `npm run test:e2e -- --maxWorkers=1` passou com o teste de contrato incluído.
 
 ### Story 5.2: Completar E2E e estabilizar verificacoes (P1)
 
-**Estado: Concluida.** A suite completa foi executada nesta revisao: 37 arquivos/137 testes unitarios e 38 arquivos/228 testes E2E passaram; typecheck e build tambem passaram.
+**Estado: Concluida.** A suite completa foi executada nesta revisao: 37 arquivos/137 testes unitarios e 39 arquivos/231 testes E2E passaram; typecheck e build tambem passaram.
 
 Arquivos verificados: testes `*.e2e-spec.ts` sob `src/infra/http/controllers/`, `test/setup.e2e.ts`, `vitest.config.e2e.mts` e `vitest.config.mts`.
 
@@ -305,9 +305,9 @@ Arquivos verificados: testes `*.e2e-spec.ts` sob `src/infra/http/controllers/`, 
 - [x] Cobrir emissao/validade do token, papel alterado e usuario excluido conforme Story 1.7.
 - [x] Manter `test/setup.e2e.ts` exigindo banco com nome terminado em `-test`, aplicando migrations e limpando tabelas antes de cada teste.
 - [x] Manter factories e testes deterministas, incluindo desempate estavel nas listagens.
-- [x] Executar `npm run typecheck`, `npm run test` e `npm run test:e2e`; as suites completas passaram nesta revisao.
+- [x] Executar `npm run typecheck`, `npm run test`, `npm run test:e2e -- --maxWorkers=1` e `npm run build`; as suites completas passaram nesta revisao.
 
-Critério de aceite: os tres comandos passam em ambiente configurado; todas as rotas implementadas tem cobertura dos caminhos de autorizacao e erros relevantes; testes E2E nao tocam banco que nao termine em `-test`.
+Critério de aceite: typecheck, testes unitarios, E2E e build passam em ambiente configurado; todas as rotas implementadas tem cobertura dos caminhos de autorizacao e erros relevantes; testes E2E nao tocam banco que nao termine em `-test`.
 
 ## Epic 6: Documentacao para desenvolvimento
 

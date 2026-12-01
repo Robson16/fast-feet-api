@@ -1,7 +1,5 @@
 import {
-  BadRequestException,
   Controller,
-  ForbiddenException,
   HttpCode,
   NotFoundException,
   Param,
@@ -15,8 +13,6 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 
-import { NotAllowedError } from "@/core/errors/not-allowed-error";
-import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
 import { NotificationReadUseCase } from "@/domain/notification/application/use-cases/notification-read.usecase";
 import { CurrentUser } from "@/infra/auth/current-user-decorator";
 import { UserPayload } from "@/infra/auth/jwt.strategy";
@@ -49,8 +45,7 @@ export class NotificationReadController {
   @ApiResponse({ status: 401, description: "Not authenticated." })
   @ApiResponse({
     status: 403,
-    description:
-      "Insufficient permission or the notification belongs to another recipient.",
+    description: "Access restricted to recipient accounts.",
   })
   @ApiResponse({ status: 404, description: "Notification not found." })
   async handle(
@@ -64,16 +59,7 @@ export class NotificationReadController {
     });
 
     if (result.isLeft()) {
-      const error = result.value;
-
-      switch (error.constructor) {
-        case ResourceNotFoundError:
-          throw new NotFoundException(error.message);
-        case NotAllowedError:
-          throw new ForbiddenException(error.message);
-        default:
-          throw new BadRequestException(error.message);
-      }
+      throw new NotFoundException(result.value.message);
     }
   }
 }

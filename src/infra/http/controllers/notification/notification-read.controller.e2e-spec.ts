@@ -173,7 +173,7 @@ describe("Notification Read Controller (E2E)", () => {
     expect(delivererResponse.statusCode).toBe(403);
   });
 
-  it("[PATCH] /notifications/:id/read - should return 403 when another recipient tries to read the notification", async () => {
+  it("[PATCH] /notifications/:id/read - should return the same 404 for another recipient and an unknown notification", async () => {
     const ownerRecipient = await userFactory.makePrismaUser({
       role: Role.create("RECIPIENT"),
     });
@@ -200,7 +200,12 @@ describe("Notification Read Controller (E2E)", () => {
       .patch(`/notifications/${notification.id.toString()}/read`)
       .set("Authorization", `Bearer ${otherToken}`);
 
-    expect(response.statusCode).toBe(403);
+    const notFoundResponse = await request(app.getHttpServer())
+      .patch(`/notifications/${randomUUID()}/read`)
+      .set("Authorization", `Bearer ${otherToken}`);
+
+    expect(response.statusCode).toBe(404);
+    expect(response.body).toEqual(notFoundResponse.body);
 
     const notificationOnDatabase = await prisma.notification.findUnique({
       where: { id: notification.id.toString() },
