@@ -4,7 +4,6 @@ import {
   HttpCode,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
@@ -19,6 +18,11 @@ import {
 
 import { UserDeleteUseCase } from "@/domain/user/application/use-cases/user-delete.usecase";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
+import {
+  UserDeleteParamsSchema,
+  userDeleteParamsSchema,
+} from "@/infra/http/schemas/user-delete.schema";
 
 @Controller("/users/:id")
 @ApiTags("Users")
@@ -38,9 +42,12 @@ export class UserDeleteController {
   @ApiForbiddenResponse({ description: "Requires ADMIN role." })
   @ApiNotFoundResponse({ description: "User not found." })
   @ApiBadRequestResponse({ description: "Invalid UUID format." })
-  async handle(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
+  async handle(
+    @Param(new ZodValidationPipe(userDeleteParamsSchema))
+    params: UserDeleteParamsSchema,
+  ) {
     const result = await this.userDelete.execute({
-      userId: id,
+      userId: params.id,
     });
 
     if (result.isLeft()) {

@@ -20,7 +20,7 @@ export const accountRegisterApiBody: ApiBodyOptions = {
     required: ["name", "cpf", "email", "password"],
     properties: {
       name: { type: "string", example: "John Doe" },
-      cpf: { type: "string", example: "529.982.247-25" },
+      cpf: { type: "string" },
       email: {
         type: "string",
         format: "email",

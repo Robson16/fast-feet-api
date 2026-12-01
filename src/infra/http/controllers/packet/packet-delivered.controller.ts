@@ -6,7 +6,6 @@ import {
   HttpCode,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
   Post,
   UploadedFile,
   UseInterceptors,
@@ -34,7 +33,13 @@ import { PacketUpdateStatusToDeliveredUseCase } from "@/domain/order/application
 import { CurrentUser } from "@/infra/auth/current-user-decorator";
 import { UserPayload } from "@/infra/auth/jwt.strategy";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { PacketEnvelopeResponseDto } from "@/infra/http/dtos/packet-response.dto";
+import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketPresenter } from "@/infra/http/presenters/packet-presenter";
+import {
+  PacketDeliveredParamsSchema,
+  packetDeliveredParamsSchema,
+} from "@/infra/http/schemas/packet-delivered.schema";
 
 class UploadDeliveryPhotoDto {
   @ApiProperty({
@@ -74,6 +79,7 @@ export class PacketDeliveredController {
   @ApiResponse({
     status: 200,
     description: "Packet marked as delivered successfully.",
+    type: PacketEnvelopeResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -109,11 +115,12 @@ export class PacketDeliveredController {
     name: "Idempotency-Key",
     required: false,
     description:
-      "Chave opcional para garantir idempotência na criação da notificação desta transição.",
+      "Optional key to ensure idempotency when creating a notification for this status transition.",
   })
   async handle(
     @CurrentUser() user: UserPayload,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param(new ZodValidationPipe(packetDeliveredParamsSchema))
+    params: PacketDeliveredParamsSchema,
     @UploadedFile() file?: Express.Multer.File,
     @Headers("idempotency-key") idempotencyKey?: string,
   ) {
@@ -124,7 +131,7 @@ export class PacketDeliveredController {
     const normalizedIdempotencyKey = idempotencyKey?.trim() || undefined;
 
     const result = await this.packetUpdateStatusToDelivered.execute({
-      packetId: id,
+      packetId: params.id,
       delivererId: user.sub,
       photo: {
         fileName: file.originalname,

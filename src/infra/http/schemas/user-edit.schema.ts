@@ -20,7 +20,7 @@ export const userEditApiBody: ApiBodyOptions = {
     type: "object",
     properties: {
       name: { type: "string", example: "Jane Updated" },
-      cpf: { type: "string", example: "111.222.333-44" },
+      cpf: { type: "string" },
       email: { type: "string", format: "email" },
       role: { type: "string", enum: ["ADMIN", "DELIVERER", "RECIPIENT"] },
     },

@@ -12,6 +12,7 @@ import { PacketListNearbyByDelivererUseCase } from "@/domain/order/application/u
 import { CurrentUser } from "@/infra/auth/current-user-decorator";
 import { UserPayload } from "@/infra/auth/jwt.strategy";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { PacketListResponseDto } from "@/infra/http/dtos/packet-response.dto";
 import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketPresenter } from "@/infra/http/presenters/packet-presenter";
 import {
@@ -38,13 +39,13 @@ export class PacketListNearbyController {
     name: "latitude",
     required: true,
     type: Number,
-    example: -23.1857,
+    example: 0,
   })
   @ApiQuery({
     name: "longitude",
     required: true,
     type: Number,
-    example: -46.8978,
+    example: 0,
   })
   @ApiQuery({
     name: "distance",
@@ -57,14 +58,7 @@ export class PacketListNearbyController {
   @ApiResponse({
     status: 200,
     description: "Paginated list of nearby packets returned successfully.",
-    schema: {
-      type: "object",
-      properties: {
-        packets: { type: "array", items: { type: "object" } },
-        page: { type: "number", example: 1 },
-        perPage: { type: "number", example: DEFAULT_PER_PAGE },
-      },
-    },
+    type: PacketListResponseDto,
   })
   @ApiResponse({ status: 400, description: "Invalid query parameters." })
   @ApiResponse({ status: 401, description: "Authentication is required." })

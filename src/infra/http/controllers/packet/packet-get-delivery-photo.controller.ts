@@ -5,7 +5,6 @@ import {
   HttpCode,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
@@ -19,6 +18,12 @@ import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
 import { PacketGetDeliveryPhotoUseCase } from "@/domain/order/application/use-cases/packet-get-delivery-photo.usecase";
 import { CurrentUser } from "@/infra/auth/current-user-decorator";
 import { UserPayload } from "@/infra/auth/jwt.strategy";
+import { DeliveryPhotoResponseDto } from "@/infra/http/dtos/packet-response.dto";
+import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
+import {
+  PacketGetDeliveryPhotoParamsSchema,
+  packetGetDeliveryPhotoParamsSchema,
+} from "@/infra/http/schemas/packet-get-delivery-photo.schema";
 
 @ApiTags("Packets")
 @ApiBearerAuth()
@@ -41,20 +46,7 @@ export class PacketGetDeliveryPhotoController {
   @ApiResponse({
     status: 200,
     description: "Presigned URL generated successfully.",
-    schema: {
-      type: "object",
-      properties: {
-        url: {
-          type: "string",
-          format: "uri",
-          example: "https://storage.example.com/photo-key?X-Amz-Signature=...",
-        },
-        expiresIn: {
-          type: "number",
-          example: 300,
-        },
-      },
-    },
+    type: DeliveryPhotoResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -70,10 +62,11 @@ export class PacketGetDeliveryPhotoController {
   })
   async handle(
     @CurrentUser() user: UserPayload,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param(new ZodValidationPipe(packetGetDeliveryPhotoParamsSchema))
+    params: PacketGetDeliveryPhotoParamsSchema,
   ) {
     const result = await this.packetGetDeliveryPhoto.execute({
-      packetId: id,
+      packetId: params.id,
       requesterId: user.sub,
       requesterRole: user.role,
     });

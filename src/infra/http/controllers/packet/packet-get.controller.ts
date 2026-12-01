@@ -4,7 +4,6 @@ import {
   Get,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
@@ -21,7 +20,13 @@ import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
 import { PacketGetUseCase } from "@/domain/order/application/use-cases/packet-get.usecase";
 import { CurrentUser } from "@/infra/auth/current-user-decorator";
 import { UserPayload } from "@/infra/auth/jwt.strategy";
+import { PacketDetailsResponseDto } from "@/infra/http/dtos/packet-response.dto";
+import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketDetailsPresenter } from "@/infra/http/presenters/packet-details-presenter";
+import {
+  PacketGetParamsSchema,
+  packetGetParamsSchema,
+} from "@/infra/http/schemas/packet-get.schema";
 
 @Controller("/packets/:id")
 @ApiTags("Packets")
@@ -36,16 +41,20 @@ export class PacketGetController {
       "Returns details of a specific packet. ADMIN can view any packet, RECIPIENT only packets linked to their destination, and DELIVERER only packets assigned to them.",
   })
   @ApiParam({ name: "id", description: "Packet UUID", format: "uuid" })
-  @ApiOkResponse({ description: "Packet retrieved successfully." })
+  @ApiOkResponse({
+    description: "Packet retrieved successfully.",
+    type: PacketDetailsResponseDto,
+  })
   @ApiBadRequestResponse({ description: "Invalid UUID format." })
   @ApiUnauthorizedResponse({ description: "Authentication is required." })
   @ApiNotFoundResponse({ description: "Packet not found." })
   async handle(
     @CurrentUser() user: UserPayload,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param(new ZodValidationPipe(packetGetParamsSchema))
+    params: PacketGetParamsSchema,
   ) {
     const result = await this.packetGet.execute({
-      packetId: id,
+      packetId: params.id,
       userId: user.sub,
       userRole: user.role,
     });

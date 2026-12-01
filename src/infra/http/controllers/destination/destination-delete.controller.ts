@@ -4,7 +4,6 @@ import {
   HttpCode,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
@@ -20,6 +19,11 @@ import {
 
 import { DestinationDeleteUseCase } from "@/domain/order/application/use-cases/destination-delete.usecase";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
+import {
+  DestinationDeleteParamsSchema,
+  destinationDeleteParamsSchema,
+} from "@/infra/http/schemas/destination-delete.schema";
 
 @Controller("/destinations/:id")
 @ApiTags("Destinations")
@@ -40,8 +44,13 @@ export class DestinationDeleteController {
   @ApiForbiddenResponse({ description: "Requires ADMIN role." })
   @ApiNotFoundResponse({ description: "Destination not found." })
   @ApiBadRequestResponse({ description: "Invalid UUID format." })
-  async handle(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
-    const result = await this.destinationDelete.execute({ destinationId: id });
+  async handle(
+    @Param(new ZodValidationPipe(destinationDeleteParamsSchema))
+    params: DestinationDeleteParamsSchema,
+  ) {
+    const result = await this.destinationDelete.execute({
+      destinationId: params.id,
+    });
 
     if (result.isLeft()) {
       throw new NotFoundException(result.value.message);

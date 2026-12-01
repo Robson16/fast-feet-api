@@ -24,11 +24,11 @@ export const userCreateApiBody: ApiBodyOptions = {
     required: ["name", "cpf", "email", "password"],
     properties: {
       name: { type: "string", example: "Jane Admin" },
-      cpf: { type: "string", example: "111.222.333-44" },
+      cpf: { type: "string" },
       email: {
         type: "string",
         format: "email",
-        example: "jane@fastfeet.com",
+        example: "jane@example.com",
       },
       password: {
         type: "string",

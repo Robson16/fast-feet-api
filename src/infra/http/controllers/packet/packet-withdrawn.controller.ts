@@ -6,7 +6,6 @@ import {
   HttpCode,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
   Post,
 } from "@nestjs/common";
 import { Headers } from "@nestjs/common";
@@ -31,7 +30,13 @@ import { PacketUpdateStatusToWithdrawnUseCase } from "@/domain/order/application
 import { CurrentUser } from "@/infra/auth/current-user-decorator";
 import { UserPayload } from "@/infra/auth/jwt.strategy";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { PacketEnvelopeResponseDto } from "@/infra/http/dtos/packet-response.dto";
+import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketPresenter } from "@/infra/http/presenters/packet-presenter";
+import {
+  PacketWithdrawnParamsSchema,
+  packetWithdrawnParamsSchema,
+} from "@/infra/http/schemas/packet-withdrawn.schema";
 
 @Controller("/packets/:id/withdrawal")
 @ApiTags("Packets")
@@ -50,7 +55,10 @@ export class PacketWithdrawnController {
       "Assigns the authenticated DELIVERER to a packet awaiting withdrawal and updates its status to WITHDRAWN.",
   })
   @ApiParam({ name: "id", description: "Packet UUID", format: "uuid" })
-  @ApiOkResponse({ description: "Packet withdrawn successfully." })
+  @ApiOkResponse({
+    description: "Packet withdrawn successfully.",
+    type: PacketEnvelopeResponseDto,
+  })
   @ApiBadRequestResponse({ description: "Invalid UUID format." })
   @ApiUnauthorizedResponse({ description: "Authentication is required." })
   @ApiForbiddenResponse({
@@ -64,18 +72,19 @@ export class PacketWithdrawnController {
     name: "Idempotency-Key",
     required: false,
     description:
-      "Chave opcional para garantir idempotência na criação da notificação desta transição.",
+      "Optional key to ensure idempotency when creating a notification for this status transition.",
   })
   async handle(
     @CurrentUser() user: UserPayload,
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param(new ZodValidationPipe(packetWithdrawnParamsSchema))
+    params: PacketWithdrawnParamsSchema,
     @Headers("idempotency-key") idempotencyKey?: string,
   ) {
     const normalizedIdempotencyKey = idempotencyKey?.trim() || undefined;
 
     const result = await this.packetUpdateStatusToWithdrawn.execute({
       delivererId: user.sub,
-      packetId: id,
+      packetId: params.id,
       idempotencyKey: normalizedIdempotencyKey,
     });
 

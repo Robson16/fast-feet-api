@@ -5,7 +5,6 @@ import {
   HttpCode,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
@@ -23,6 +22,11 @@ import { Prisma } from "@prisma/client";
 
 import { PacketDeleteUseCase } from "@/domain/order/application/use-cases/packet-delete.usecase";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
+import {
+  PacketDeleteParamsSchema,
+  packetDeleteParamsSchema,
+} from "@/infra/http/schemas/packet-delete.schema";
 
 @Controller("/packets/:id")
 @ApiTags("Packets")
@@ -46,9 +50,12 @@ export class PacketDeleteController {
   @ApiConflictResponse({
     description: "Packet has related records and cannot be deleted.",
   })
-  async handle(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
+  async handle(
+    @Param(new ZodValidationPipe(packetDeleteParamsSchema))
+    params: PacketDeleteParamsSchema,
+  ) {
     try {
-      const result = await this.packetDelete.execute({ packetId: id });
+      const result = await this.packetDelete.execute({ packetId: params.id });
 
       if (result.isLeft()) {
         throw new NotFoundException(result.value.message);

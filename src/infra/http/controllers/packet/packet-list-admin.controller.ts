@@ -10,6 +10,7 @@ import {
 import { DEFAULT_PER_PAGE } from "@/core/repositories/pagination-params";
 import { PacketListAdminUseCase } from "@/domain/order/application/use-cases/packet-list-admin.usecase";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { PacketListResponseDto } from "@/infra/http/dtos/packet-response.dto";
 import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketPresenter } from "@/infra/http/presenters/packet-presenter";
 import {
@@ -38,25 +39,23 @@ export class PacketListAdminController {
   })
   @ApiQuery({ name: "delivererId", required: false, type: String })
   @ApiQuery({ name: "recipientId", required: false, type: String })
-  @ApiQuery({ name: "state", required: false, type: String, example: "SP" })
-  @ApiQuery({ name: "city", required: false, type: String, example: "Jundiaí" })
+  @ApiQuery({ name: "state", required: false, type: String, example: "XX" })
+  @ApiQuery({
+    name: "city",
+    required: false,
+    type: String,
+    example: "Example City",
+  })
   @ApiQuery({
     name: "neighborhood",
     required: false,
     type: String,
-    example: "Centro",
+    example: "Example Neighborhood",
   })
   @ApiResponse({
     status: 200,
     description: "Paginated list of packets returned successfully.",
-    schema: {
-      type: "object",
-      properties: {
-        packets: { type: "array", items: { type: "object" } },
-        page: { type: "number", example: 1 },
-        perPage: { type: "number", example: DEFAULT_PER_PAGE },
-      },
-    },
+    type: PacketListResponseDto,
   })
   @ApiResponse({ status: 400, description: "Invalid query parameters." })
   @ApiResponse({ status: 401, description: "Authentication is required." })

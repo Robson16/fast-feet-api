@@ -15,6 +15,7 @@ import { PacketListByRecipientUseCase } from "@/domain/order/application/use-cas
 import { CurrentUser } from "@/infra/auth/current-user-decorator";
 import { UserPayload } from "@/infra/auth/jwt.strategy";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { PacketListResponseDto } from "@/infra/http/dtos/packet-response.dto";
 import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketPresenter } from "@/infra/http/presenters/packet-presenter";
 import {
@@ -44,17 +45,7 @@ export class PacketListByRecipientController {
   })
   @ApiOkResponse({
     description: "Paginated list of packets returned successfully.",
-    schema: {
-      type: "object",
-      properties: {
-        packets: {
-          type: "array",
-          items: { type: "object" },
-        },
-        page: { type: "number", example: 1 },
-        perPage: { type: "number", example: DEFAULT_PER_PAGE },
-      },
-    },
+    type: PacketListResponseDto,
   })
   @ApiBadRequestResponse({ description: "Invalid query parameters." })
   @ApiUnauthorizedResponse({ description: "Authentication is required." })

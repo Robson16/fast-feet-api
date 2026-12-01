@@ -20,6 +20,7 @@ import {
 import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
 import { PacketCreateUseCase } from "@/domain/order/application/use-cases/packet-create.usecase";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { PacketEnvelopeResponseDto } from "@/infra/http/dtos/packet-response.dto";
 import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketPresenter } from "@/infra/http/presenters/packet-presenter";
 import {
@@ -43,6 +44,7 @@ export class PacketCreateController {
   @ApiBody(packetCreateApiBody)
   @ApiCreatedResponse({
     description: "Packet created successfully.",
+    type: PacketEnvelopeResponseDto,
   })
   @ApiUnauthorizedResponse({ description: "Authentication is required." })
   @ApiBadRequestResponse({ description: "Invalid input data." })

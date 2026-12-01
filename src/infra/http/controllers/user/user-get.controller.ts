@@ -4,7 +4,6 @@ import {
   Get,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
 } from "@nestjs/common";
 import {
   ApiBearerAuth,
@@ -21,7 +20,12 @@ import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
 import { UserGetUseCase } from "@/domain/user/application/use-cases/user-get.usecase";
 import { Roles } from "@/infra/auth/roles-decorator";
 import { UserDetailsResponseDto } from "@/infra/http/dtos/user-response.dto";
+import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { UserPresenter } from "@/infra/http/presenters/user-presenter";
+import {
+  UserGetParamsSchema,
+  userGetParamsSchema,
+} from "@/infra/http/schemas/user-get.schema";
 
 @Controller("/users/:id")
 @ApiTags("Users")
@@ -43,8 +47,11 @@ export class UserGetController {
   @ApiUnauthorizedResponse({ description: "Authentication is required." })
   @ApiForbiddenResponse({ description: "Requires ADMIN role." })
   @ApiNotFoundResponse({ description: "User not found." })
-  async handle(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {
-    const result = await this.userGet.execute({ userId: id });
+  async handle(
+    @Param(new ZodValidationPipe(userGetParamsSchema))
+    params: UserGetParamsSchema,
+  ) {
+    const result = await this.userGet.execute({ userId: params.id });
 
     if (result.isLeft()) {
       const error = result.value;

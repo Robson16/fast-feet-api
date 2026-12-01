@@ -10,12 +10,13 @@ import {
 import { DEFAULT_PER_PAGE } from "@/core/repositories/pagination-params";
 import { PacketListReturnedUseCase } from "@/domain/order/application/use-cases/packet-list-returned.usecase";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { PacketListResponseDto } from "@/infra/http/dtos/packet-response.dto";
 import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketPresenter } from "@/infra/http/presenters/packet-presenter";
 import {
-  PacketAddressFiltersQuerySchema,
-  packetAddressFiltersQuerySchema,
-} from "@/infra/http/schemas/packet-address-filters.schema";
+  PacketListReturnedQuerySchema,
+  packetListReturnedQuerySchema,
+} from "@/infra/http/schemas/packet-list-returned.schema";
 
 @ApiTags("Packets")
 @ApiBearerAuth()
@@ -27,24 +28,30 @@ export class PacketListReturnedController {
   @Roles("ADMIN")
   @ApiOperation({ summary: "List returned packets (Admin only)" })
   @ApiQuery({ name: "page", required: false, type: Number, example: 1 })
-  @ApiQuery({ name: "state", required: false, type: String, example: "SP" })
-  @ApiQuery({ name: "city", required: false, type: String, example: "Jundiaí" })
+  @ApiQuery({ name: "state", required: false, type: String, example: "XX" })
+  @ApiQuery({
+    name: "city",
+    required: false,
+    type: String,
+    example: "Example City",
+  })
   @ApiQuery({
     name: "neighborhood",
     required: false,
     type: String,
-    example: "Centro",
+    example: "Example Neighborhood",
   })
   @ApiResponse({
     status: 200,
     description: "Paginated list of returned packets",
+    type: PacketListResponseDto,
   })
   @ApiResponse({ status: 400, description: "Invalid query parameters" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 403, description: "Forbidden" })
   async handle(
-    @Query(new ZodValidationPipe(packetAddressFiltersQuerySchema))
-    query: PacketAddressFiltersQuerySchema,
+    @Query(new ZodValidationPipe(packetListReturnedQuerySchema))
+    query: PacketListReturnedQuerySchema,
   ) {
     const { page, state, city, neighborhood } = query;
 

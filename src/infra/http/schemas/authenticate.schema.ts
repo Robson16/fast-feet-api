@@ -13,7 +13,7 @@ export const authenticateApiBody: ApiBodyOptions = {
     type: "object",
     required: ["cpf", "password"],
     properties: {
-      cpf: { type: "string", example: "111.222.333-44" },
+      cpf: { type: "string" },
       password: { type: "string", example: "strong-password" },
     },
   },

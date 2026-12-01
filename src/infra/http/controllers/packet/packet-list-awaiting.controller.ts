@@ -10,12 +10,13 @@ import {
 import { DEFAULT_PER_PAGE } from "@/core/repositories/pagination-params";
 import { PacketListAwaitingUseCase } from "@/domain/order/application/use-cases/packet-list-awaiting.usecase";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { PacketListResponseDto } from "@/infra/http/dtos/packet-response.dto";
 import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketPresenter } from "@/infra/http/presenters/packet-presenter";
 import {
-  PacketAddressFiltersQuerySchema,
-  packetAddressFiltersQuerySchema,
-} from "@/infra/http/schemas/packet-address-filters.schema";
+  PacketListAwaitingQuerySchema,
+  packetListAwaitingQuerySchema,
+} from "@/infra/http/schemas/packet-list-awaiting.schema";
 
 @ApiTags("Packets")
 @ApiBearerAuth()
@@ -27,24 +28,30 @@ export class PacketListAwaitingController {
   @Roles("ADMIN", "DELIVERER")
   @ApiOperation({ summary: "List packets awaiting withdrawal" })
   @ApiQuery({ name: "page", required: false, type: Number, example: 1 })
-  @ApiQuery({ name: "state", required: false, type: String, example: "SP" })
-  @ApiQuery({ name: "city", required: false, type: String, example: "Jundiaí" })
+  @ApiQuery({ name: "state", required: false, type: String, example: "XX" })
+  @ApiQuery({
+    name: "city",
+    required: false,
+    type: String,
+    example: "Example City",
+  })
   @ApiQuery({
     name: "neighborhood",
     required: false,
     type: String,
-    example: "Centro",
+    example: "Example Neighborhood",
   })
   @ApiResponse({
     status: 200,
     description: "Paginated list of packets awaiting withdrawal",
+    type: PacketListResponseDto,
   })
   @ApiResponse({ status: 400, description: "Invalid query parameters" })
   @ApiResponse({ status: 401, description: "Unauthorized" })
   @ApiResponse({ status: 403, description: "Forbidden" })
   async handle(
-    @Query(new ZodValidationPipe(packetAddressFiltersQuerySchema))
-    query: PacketAddressFiltersQuerySchema,
+    @Query(new ZodValidationPipe(packetListAwaitingQuerySchema))
+    query: PacketListAwaitingQuerySchema,
   ) {
     const { page, state, city, neighborhood } = query;
 

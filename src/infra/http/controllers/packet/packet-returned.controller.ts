@@ -5,7 +5,6 @@ import {
   HttpCode,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
   Post,
 } from "@nestjs/common";
 import { Headers } from "@nestjs/common";
@@ -27,7 +26,13 @@ import { NotAllowedError } from "@/core/errors/not-allowed-error";
 import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
 import { PacketUpdateStatusToReturnedUseCase } from "@/domain/order/application/use-cases/packet-update-status-to-returned.usecase";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { PacketEnvelopeResponseDto } from "@/infra/http/dtos/packet-response.dto";
+import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketPresenter } from "@/infra/http/presenters/packet-presenter";
+import {
+  PacketReturnedParamsSchema,
+  packetReturnedParamsSchema,
+} from "@/infra/http/schemas/packet-returned.schema";
 
 @Controller("/packets/:id/returned")
 @ApiTags("Packets")
@@ -46,7 +51,10 @@ export class PacketReturnedController {
       "Updates a packet status to RETURNED and clears its assigned deliverer. Restricted to ADMIN users.",
   })
   @ApiParam({ name: "id", description: "Packet UUID", format: "uuid" })
-  @ApiOkResponse({ description: "Packet marked as returned successfully." })
+  @ApiOkResponse({
+    description: "Packet marked as returned successfully.",
+    type: PacketEnvelopeResponseDto,
+  })
   @ApiBadRequestResponse({ description: "Invalid UUID format." })
   @ApiUnauthorizedResponse({ description: "Authentication is required." })
   @ApiForbiddenResponse({
@@ -60,16 +68,17 @@ export class PacketReturnedController {
     name: "Idempotency-Key",
     required: false,
     description:
-      "Chave opcional para garantir idempotência na criação da notificação desta transição.",
+      "Optional key to ensure idempotency when creating a notification for this status transition.",
   })
   async handle(
-    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param(new ZodValidationPipe(packetReturnedParamsSchema))
+    params: PacketReturnedParamsSchema,
     @Headers("idempotency-key") idempotencyKey?: string,
   ) {
     const normalizedIdempotencyKey = idempotencyKey?.trim() || undefined;
 
     const result = await this.packetUpdateStatusToReturned.execute({
-      packetId: id,
+      packetId: params.id,
       idempotencyKey: normalizedIdempotencyKey,
     });
 

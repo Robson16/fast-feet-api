@@ -13,6 +13,7 @@ import {
 import { DEFAULT_PER_PAGE } from "@/core/repositories/pagination-params";
 import { DestinationListUseCase } from "@/domain/order/application/use-cases/destination-list.usecase";
 import { Roles } from "@/infra/auth/roles-decorator";
+import { DestinationListResponseDto } from "@/infra/http/dtos/destination-response.dto";
 import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { DestinationPresenter } from "@/infra/http/presenters/destination-presenter";
 import {
@@ -42,17 +43,7 @@ export class DestinationListController {
   })
   @ApiOkResponse({
     description: "Paginated list of destinations returned successfully.",
-    schema: {
-      type: "object",
-      properties: {
-        destinations: {
-          type: "array",
-          items: { type: "object" },
-        },
-        page: { type: "number", example: 1 },
-        perPage: { type: "number", example: DEFAULT_PER_PAGE },
-      },
-    },
+    type: DestinationListResponseDto,
   })
   @ApiBadRequestResponse({
     description: "Invalid query parameters.",
