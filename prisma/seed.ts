@@ -6,6 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { Pool } from "pg";
 
+import { CPF } from "@/domain/user/enterprise/entities/value-objects/cpf";
 import { BcryptHasher } from "@/infra/cryptography/bcrypt-hasher";
 
 const connectionString = process.env.DATABASE_URL;
@@ -32,14 +33,20 @@ async function main() {
     );
   }
 
+  const adminCpf = process.env.APP_ADMIN_CPF;
+
+  if (!adminCpf || !CPF.validate(adminCpf)) {
+    throw new Error("APP_ADMIN_CPF must be set to a valid CPF.");
+  }
+
   const hasher = new BcryptHasher();
   const passwordHash = await hasher.hash(adminPassword);
 
   await prisma.user.create({
     data: {
-      name: "Admin Master",
-      email: "admin@fastfeet.com",
-      cpf: "503.664.350-00",
+      name: "FastFeet Administrator",
+      email: "admin@example.com",
+      cpf: adminCpf,
       password: passwordHash,
       role: "ADMIN",
     },

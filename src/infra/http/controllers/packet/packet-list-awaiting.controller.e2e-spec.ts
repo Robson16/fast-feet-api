@@ -85,15 +85,15 @@ describe("List Packets Awaiting Withdrawal (E2E)", () => {
 
     const targetDestination = await destinationFactory.makePrismaDestination({
       recipientId: recipient.id,
-      addressState: "SP",
-      addressCity: "Jundiaí",
-      addressNeighborhood: "Centro",
+      addressState: "XX",
+      addressCity: "Example City",
+      addressNeighborhood: "Example Neighborhood",
     });
     const otherDestination = await destinationFactory.makePrismaDestination({
       recipientId: recipient.id,
-      addressState: "SP",
-      addressCity: "Campinas",
-      addressNeighborhood: "Cambuí",
+      addressState: "XX",
+      addressCity: "Unrelated City",
+      addressNeighborhood: "Unrelated Neighborhood",
     });
 
     const matchingPacket = packetMaker({
@@ -120,7 +120,11 @@ describe("List Packets Awaiting Withdrawal (E2E)", () => {
 
     const response = await request(app.getHttpServer())
       .get("/packets/awaiting")
-      .query({ state: "sp", city: "jundiaí", neighborhood: "centro" })
+      .query({
+        state: "xx",
+        city: "example city",
+        neighborhood: "example neighborhood",
+      })
       .set("Authorization", `Bearer ${token}`)
       .expect(200);
 

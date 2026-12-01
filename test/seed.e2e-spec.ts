@@ -2,13 +2,16 @@ import { execSync } from "node:child_process";
 
 import { compare } from "bcryptjs";
 
+import { CPF } from "@/domain/user/enterprise/entities/value-objects/cpf";
 import { PrismaService } from "@/infra/database/prisma/prisma.service";
 
-const adminEmail = "admin@fastfeet.com";
+const adminEmail = "admin@example.com";
+const adminCpf = CPF.generate().value;
 
-function runSeed(adminPassword: string) {
+function runSeed(adminPassword: string, cpf = adminCpf) {
   const env = {
     ...process.env,
+    APP_ADMIN_CPF: cpf,
     APP_ADMIN_PASSWORD: adminPassword,
   };
 
@@ -95,6 +98,18 @@ describe("Prisma seed (E2E)", () => {
     expect(result.exitCode).not.toBe(0);
     expect(result.output).toContain(
       "APP_ADMIN_PASSWORD must be set to create the initial administrator.",
+    );
+    expect(
+      await prisma.user.findUnique({ where: { email: adminEmail } }),
+    ).toBeNull();
+  });
+
+  test("fails clearly when no valid CPF is configured", async () => {
+    const result = runSeed("initial-admin-password", "");
+
+    expect(result.exitCode).not.toBe(0);
+    expect(result.output).toContain(
+      "APP_ADMIN_CPF must be set to a valid CPF.",
     );
     expect(
       await prisma.user.findUnique({ where: { email: adminEmail } }),

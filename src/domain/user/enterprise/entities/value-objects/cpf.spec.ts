@@ -2,9 +2,10 @@ import { CPF } from "./cpf";
 
 describe("CPF", () => {
   it("should be able to create a valid CPF from text", () => {
-    const cpf = CPF.create("267.859.975-26");
+    const validCpf = CPF.generate().value;
+    const cpf = CPF.create(validCpf);
 
-    expect(cpf.value).toEqual("267.859.975-26");
+    expect(cpf.value).toEqual(validCpf);
   });
 
   it("should not be able to create an invalid CPF", () => {

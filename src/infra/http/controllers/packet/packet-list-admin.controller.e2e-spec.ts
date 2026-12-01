@@ -94,15 +94,15 @@ describe("List Packets Admin (E2E)", () => {
 
     const targetDestination = await destinationFactory.makePrismaDestination({
       recipientId: recipient1.id,
-      addressState: "SP",
-      addressCity: "Jundiaí",
-      addressNeighborhood: "Centro",
+      addressState: "XX",
+      addressCity: "Example City",
+      addressNeighborhood: "Example Neighborhood",
     });
     const otherDestination = await destinationFactory.makePrismaDestination({
       recipientId: recipient2.id,
-      addressState: "MG",
-      addressCity: "Belo Horizonte",
-      addressNeighborhood: "Savassi",
+      addressState: "YY",
+      addressCity: "Unrelated City",
+      addressNeighborhood: "Unrelated Neighborhood",
     });
 
     const matchingPacket = packetMaker({
@@ -139,9 +139,9 @@ describe("List Packets Admin (E2E)", () => {
         status: "DELIVERED",
         delivererId: deliverer1.id.toString(),
         recipientId: recipient1.id.toString(),
-        state: "sp",
-        city: "jundiaí",
-        neighborhood: "centro",
+        state: "xx",
+        city: "example city",
+        neighborhood: "example neighborhood",
       })
       .set("Authorization", `Bearer ${token}`)
       .expect(200);

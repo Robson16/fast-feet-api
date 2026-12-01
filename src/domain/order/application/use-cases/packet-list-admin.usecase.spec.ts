@@ -103,14 +103,14 @@ describe("List Packets (Admin)", () => {
     const deliverer2Id = new UniqueEntityID();
 
     const destinationSp = destinationMaker({
-      addressState: "SP",
-      addressCity: "Jundiaí",
-      addressNeighborhood: "Centro",
+      addressState: "XX",
+      addressCity: "Example City",
+      addressNeighborhood: "Example Neighborhood",
     });
     const destinationRj = destinationMaker({
-      addressState: "RJ",
-      addressCity: "Rio de Janeiro",
-      addressNeighborhood: "Copacabana",
+      addressState: "YY",
+      addressCity: "Unrelated City",
+      addressNeighborhood: "Unrelated Neighborhood",
     });
 
     await inMemoryDestinationsRepository.create(destinationSp);
@@ -146,9 +146,9 @@ describe("List Packets (Admin)", () => {
       page: 1,
       status: "DELIVERED",
       delivererId: deliverer1Id.toString(),
-      state: "sp",
-      city: "jundiaí",
-      neighborhood: "centro",
+      state: "xx",
+      city: "example city",
+      neighborhood: "example neighborhood",
     });
 
     expect(result.isRight()).toBe(true);

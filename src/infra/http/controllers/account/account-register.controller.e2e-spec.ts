@@ -2,10 +2,12 @@ import { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 
+import { CPF } from "@/domain/user/enterprise/entities/value-objects/cpf";
 import { AppModule } from "@/infra/app.module";
 import { PrismaService } from "@/infra/database/prisma/prisma.service";
 
 describe("POST /accounts (E2E)", () => {
+  const validCpf = CPF.generate().value;
   let app: INestApplication;
   let prisma: PrismaService;
 
@@ -24,7 +26,7 @@ describe("POST /accounts (E2E)", () => {
   test("[POST] /accounts - creates a DELIVERER account by default", async () => {
     const response = await request(app.getHttpServer()).post("/accounts").send({
       name: "John Doe",
-      cpf: "267.859.975-26",
+      cpf: validCpf,
       email: "jonhdoe@example.com",
       password: "123456",
     });
@@ -44,7 +46,7 @@ describe("POST /accounts (E2E)", () => {
   test("[POST] /accounts - rejects a password shorter than six characters", async () => {
     const response = await request(app.getHttpServer()).post("/accounts").send({
       name: "Short Password",
-      cpf: "267.859.975-26",
+      cpf: CPF.generate().value,
       email: "short-password@example.com",
       password: "12345",
     });
@@ -60,7 +62,7 @@ describe("POST /accounts (E2E)", () => {
   test("[POST] /accounts - assigns DELIVERER when the request asks for ADMIN", async () => {
     const response = await request(app.getHttpServer()).post("/accounts").send({
       name: "Admin Hacker",
-      cpf: "267.859.975-26",
+      cpf: CPF.generate().value,
       email: "hacker@example.com",
       password: "123456",
       role: "ADMIN",
@@ -81,7 +83,7 @@ describe("POST /accounts (E2E)", () => {
   test("[POST] /accounts - assigns DELIVERER when the request asks for RECIPIENT", async () => {
     const response = await request(app.getHttpServer()).post("/accounts").send({
       name: "Recipient Hacker",
-      cpf: "267.859.975-26",
+      cpf: CPF.generate().value,
       email: "recipient-hacker@example.com",
       password: "123456",
       role: "RECIPIENT",

@@ -65,14 +65,14 @@ describe("Fetch Returned Packets", () => {
 
   it("should be able to filter returned packets by state, city, and neighborhood case-insensitively", async () => {
     const destinationSp = destinationMaker({
-      addressState: "SP",
-      addressCity: "Jundiaí",
-      addressNeighborhood: "Centro",
+      addressState: "XX",
+      addressCity: "Example City",
+      addressNeighborhood: "Example Neighborhood",
     });
     const destinationRj = destinationMaker({
-      addressState: "RJ",
-      addressCity: "Rio de Janeiro",
-      addressNeighborhood: "Copacabana",
+      addressState: "YY",
+      addressCity: "Unrelated City",
+      addressNeighborhood: "Unrelated Neighborhood",
     });
 
     await inMemoryDestinationsRepository.create(destinationSp);
@@ -92,9 +92,9 @@ describe("Fetch Returned Packets", () => {
 
     const result = await sut.execute({
       page: 1,
-      state: "sp",
-      city: "jundiaí",
-      neighborhood: "centro",
+      state: "xx",
+      city: "example city",
+      neighborhood: "example neighborhood",
     });
 
     expect(result.isRight()).toBe(true);

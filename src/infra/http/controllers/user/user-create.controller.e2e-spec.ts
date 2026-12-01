@@ -4,12 +4,14 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { UserFactory } from "test/factories/user/user-factory";
 
+import { CPF } from "@/domain/user/enterprise/entities/value-objects/cpf";
 import { Role } from "@/domain/user/enterprise/entities/value-objects/role";
 import { AppModule } from "@/infra/app.module";
 import { DatabaseModule } from "@/infra/database/database.module";
 import { PrismaService } from "@/infra/database/prisma/prisma.service";
 
 describe("POST /users (E2E)", () => {
+  const validCpf = CPF.generate().value;
   let app: INestApplication;
   let prisma: PrismaService;
   let userFactory: UserFactory;
@@ -45,7 +47,7 @@ describe("POST /users (E2E)", () => {
       .set("Authorization", `Bearer ${accessToken}`)
       .send({
         name: "John Doe",
-        cpf: "267.859.975-26",
+        cpf: validCpf,
         email: "jonhdoe@example.com",
         password: "123456",
         role: "ADMIN",
@@ -77,7 +79,7 @@ describe("POST /users (E2E)", () => {
       .set("Authorization", `Bearer ${accessToken}`)
       .send({
         name: "Short Password",
-        cpf: "267.859.975-26",
+        cpf: CPF.generate().value,
         email: "short-admin-password@example.com",
         password: "12345",
         role: "ADMIN",
@@ -106,7 +108,7 @@ describe("POST /users (E2E)", () => {
       .set("Authorization", `Bearer ${accessToken}`)
       .send({
         name: "Hacker User",
-        cpf: "111.222.333-44",
+        cpf: CPF.generate().value,
         email: "hacker@example.com",
         password: "123456",
         role: "ADMIN",
@@ -118,7 +120,7 @@ describe("POST /users (E2E)", () => {
   test("[POST] /users - returns 401 when no access token is provided", async () => {
     const response = await request(app.getHttpServer()).post("/users").send({
       name: "Anonymous User",
-      cpf: "999.888.777-66",
+      cpf: CPF.generate().value,
       email: "anon@example.com",
       password: "123456",
       role: "RECIPIENT",

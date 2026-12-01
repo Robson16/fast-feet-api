@@ -173,9 +173,9 @@ describe("List Nearby Packets (E2E)", () => {
     await request(app.getHttpServer())
       .get("/deliverer/packets/nearby")
       .query({
-        latitude: -23.1857,
-        longitude: -46.8978,
-        city: "Jundiaí",
+        latitude: 0,
+        longitude: 0,
+        city: "Example City",
       })
       .set("Authorization", `Bearer ${token}`)
       .expect(400);

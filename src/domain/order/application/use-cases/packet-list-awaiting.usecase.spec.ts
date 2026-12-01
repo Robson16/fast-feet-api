@@ -60,14 +60,14 @@ describe("Fetch Packets Awaiting Withdrawal", () => {
 
   it("should be able to filter awaiting packets by state, city, and neighborhood", async () => {
     const destination1 = destinationMaker({
-      addressState: "SP",
-      addressCity: "Jundiaí",
-      addressNeighborhood: "Centro",
+      addressState: "XX",
+      addressCity: "Example City",
+      addressNeighborhood: "Example Neighborhood",
     });
     const destination2 = destinationMaker({
-      addressState: "RJ",
-      addressCity: "Rio de Janeiro",
-      addressNeighborhood: "Copacabana",
+      addressState: "YY",
+      addressCity: "Unrelated City",
+      addressNeighborhood: "Unrelated Neighborhood",
     });
 
     await inMemoryDestinationsRepository.create(destination1);
@@ -87,9 +87,9 @@ describe("Fetch Packets Awaiting Withdrawal", () => {
 
     const result = await sut.execute({
       page: 1,
-      state: "sp",
-      city: "jundiaí",
-      neighborhood: "centro",
+      state: "xx",
+      city: "example city",
+      neighborhood: "example neighborhood",
     });
 
     expect(result.isRight()).toBe(true);

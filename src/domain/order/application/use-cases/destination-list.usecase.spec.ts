@@ -13,7 +13,7 @@ describe("List Destinations", () => {
   });
 
   it("should be able to list destinations", async () => {
-    // 1. Criamos os destinos em variáveis com datas diferentes
+    // Create destinations with different dates.
     const destination1 = destinationMaker({
       createdAt: new Date(2026, 0, 20),
     });

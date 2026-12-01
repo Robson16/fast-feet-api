@@ -11,6 +11,7 @@ let inMemoryUsersRepository: InMemoryUsersRepository;
 let fakeHasher: FakeHasher;
 let fakeEncrypter: FakeEncrypter;
 let sut: UserAuthenticateUseCase; // Subject Under Test
+const validCpf = CPF.generate().value;
 
 describe("Authenticate User", () => {
   beforeEach(() => {
@@ -26,14 +27,14 @@ describe("Authenticate User", () => {
 
   it("should be able to authenticate a user", async () => {
     const user = userMaker({
-      cpf: CPF.create("267.859.975-26"),
+      cpf: CPF.create(validCpf),
       password: await fakeHasher.hash("123456"),
     });
 
     inMemoryUsersRepository.items.push(user);
 
     const result = await sut.execute({
-      cpf: "267.859.975-26",
+      cpf: validCpf,
       password: "123456",
     });
 

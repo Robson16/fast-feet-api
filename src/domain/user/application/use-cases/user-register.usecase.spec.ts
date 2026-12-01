@@ -12,6 +12,7 @@ import { UserRegisterUseCase } from "./user-register.usecase";
 let inMemoryUsersRepository: InMemoryUsersRepository;
 let fakeHasher: FakeHasher;
 let sut: UserRegisterUseCase; // Subject Under Test
+const validCpf = CPF.generate().value;
 
 describe("Register User", () => {
   beforeEach(() => {
@@ -23,7 +24,7 @@ describe("Register User", () => {
   it("should be able to register a user", async () => {
     const result = await sut.execute({
       name: "John Doe",
-      cpf: "267.859.975-26",
+      cpf: validCpf,
       email: "jonhdoe@example.com",
       password: "123456",
       role: "DELIVERER",
@@ -38,7 +39,7 @@ describe("Register User", () => {
   it("should hash user password upon registration", async () => {
     const result = await sut.execute({
       name: "John Doe",
-      cpf: "267.859.975-26",
+      cpf: validCpf,
       email: "jonhdoe@example.com",
       password: "123456",
       role: "DELIVERER",
@@ -65,14 +66,14 @@ describe("Register User", () => {
 
   it("should not be able to register with CPF already in use", async () => {
     const user = userMaker({
-      cpf: CPF.create("267.859.975-26"),
+      cpf: CPF.create(validCpf),
     });
 
     await inMemoryUsersRepository.create(user);
 
     const result = await sut.execute({
       name: "John Doe",
-      cpf: "267.859.975-26",
+      cpf: validCpf,
       email: "jonhdoe@example.com",
       password: "123456",
       role: "DELIVERER",
@@ -91,7 +92,7 @@ describe("Register User", () => {
 
     const result = await sut.execute({
       name: "John Doe",
-      cpf: "267.859.975-26",
+      cpf: validCpf,
       email: "jonhdoe@example.com",
       password: "123456",
       role: "DELIVERER",
@@ -104,7 +105,7 @@ describe("Register User", () => {
   it("should not be able to register a user with an invalid role", async () => {
     const result = await sut.execute({
       name: "John Doe",
-      cpf: "267.859.975-26",
+      cpf: validCpf,
       email: "jonhdoe@example.com",
       password: "123456",
       role: "INVALID-ROLE",
