@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.2.1](https://github.com/Robson16/fast-feet-api/compare/v1.2.0...v1.2.1) (2026-12-01)
+
+### Bug Fixes
+
+* return 404 for notifications owned by others; verify OpenAPI contract; document project structure and setup ([8721666](https://github.com/Robson16/fast-feet-api/commit/8721666da9b90664f9864a0442d7343c3ed4f5fd))
+
 ## [1.2.0](https://github.com/Robson16/fast-feet-api/compare/v1.1.0...v1.2.0) (2026-12-01)
 
 ### Features
