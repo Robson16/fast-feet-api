@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.2.2](https://github.com/Robson16/fast-feet-api/compare/v1.2.1...v1.2.2) (2026-12-05)
+
+### Bug Fixes
+
+* document destination request body; add user UUID parameter docs; type nullable response fields; sync OpenAPI version with package.json ([11a3d60](https://github.com/Robson16/fast-feet-api/commit/11a3d60bd99c51c1c65339914255a4d68f4d6618))
+* **http:** serialize user value objects as primitives in UserPresenter ([5ceb59f](https://github.com/Robson16/fast-feet-api/commit/5ceb59f338c33ac92e2e38dbd64174fbe6ffa32a))
+
 ## [1.2.1](https://github.com/Robson16/fast-feet-api/compare/v1.2.0...v1.2.1) (2026-12-01)
 
 ### Bug Fixes
