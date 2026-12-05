@@ -16,43 +16,65 @@ const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
+  const hasher = new BcryptHasher();
+
   const adminExists = await prisma.user.findFirst({
     where: { role: "ADMIN" },
   });
 
-  if (adminExists) {
+  if (!adminExists) {
+    const adminPassword = process.env.APP_ADMIN_PASSWORD;
+
+    if (!adminPassword) {
+      throw new Error(
+        "APP_ADMIN_PASSWORD must be set to create the initial administrator.",
+      );
+    }
+
+    const adminCpf = process.env.APP_ADMIN_CPF;
+
+    if (!adminCpf || !CPF.validate(adminCpf)) {
+      throw new Error("APP_ADMIN_CPF must be set to a valid CPF.");
+    }
+
+    const adminPasswordHash = await hasher.hash(adminPassword);
+
+    await prisma.user.create({
+      data: {
+        name: "FastFeet Administrator",
+        email: "admin@example.com",
+        cpf: adminCpf,
+        password: adminPasswordHash,
+        role: "ADMIN",
+      },
+    });
+
+    console.log("🚀 Master administrator created successfully!");
+  } else {
     console.log("✅ Administrator already exists in the database.");
-    return;
   }
 
-  const adminPassword = process.env.APP_ADMIN_PASSWORD;
-
-  if (!adminPassword) {
-    throw new Error(
-      "APP_ADMIN_PASSWORD must be set to create the initial administrator.",
-    );
-  }
-
-  const adminCpf = process.env.APP_ADMIN_CPF;
-
-  if (!adminCpf || !CPF.validate(adminCpf)) {
-    throw new Error("APP_ADMIN_CPF must be set to a valid CPF.");
-  }
-
-  const hasher = new BcryptHasher();
-  const passwordHash = await hasher.hash(adminPassword);
-
-  await prisma.user.create({
-    data: {
-      name: "FastFeet Administrator",
-      email: "admin@example.com",
-      cpf: adminCpf,
-      password: passwordHash,
-      role: "ADMIN",
-    },
+  const delivererExists = await prisma.user.findUnique({
+    where: { cpf: "12345678909" },
   });
 
-  console.log("🚀 Master administrator created successfully!");
+  if (!delivererExists) {
+    const delivererPasswordHash = await hasher.hash("123456");
+
+    await prisma.user.create({
+      data: {
+        name: "Entregador Teste",
+        email: "entregador@example.com",
+        cpf: "12345678909",
+        password: delivererPasswordHash,
+        role: "DELIVERER",
+      },
+    });
+
+    console.log("🚀 Default deliverer created successfully!");
+  } else {
+    console.log("✅ Default deliverer already exists in the database.");
+  }
 }
 
 main()
