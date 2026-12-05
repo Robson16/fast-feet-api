@@ -7,7 +7,7 @@ export class UserPresenter {
       name: user.name,
       cpf: user.cpf.value,
       email: user.email,
-      role: user.role,
+      role: user.role.value,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
