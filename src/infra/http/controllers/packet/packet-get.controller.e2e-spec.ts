@@ -253,7 +253,7 @@ describe("Packet Get Controller (E2E)", () => {
     });
     const packet = await packetFactory.makePrismaPacket({
       destinationId: destination.id,
-      status: "AWAITING_WITHDRAWAL",
+      status: "WITHDRAWN",
     });
 
     const response = await request(app.getHttpServer())

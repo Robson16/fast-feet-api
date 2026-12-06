@@ -37,7 +37,9 @@ export class PacketGetUseCase {
     const canAccess =
       userRole === "ADMIN" ||
       (userRole === "RECIPIENT" && packet.recipientId.toString() === userId) ||
-      (userRole === "DELIVERER" && packet.delivererId?.toString() === userId);
+      (userRole === "DELIVERER" &&
+        (packet.delivererId?.toString() === userId ||
+          packet.status === "AWAITING_WITHDRAWAL"));
 
     if (!canAccess) {
       return left(new ResourceNotFoundError("Packet not found."));
