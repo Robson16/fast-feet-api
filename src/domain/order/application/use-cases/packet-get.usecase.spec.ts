@@ -227,7 +227,7 @@ describe("Get Packet", () => {
 
     const packet = packetMaker({
       destinationId: destination.id,
-      status: "AWAITING_WITHDRAWAL",
+      status: "WITHDRAWN",
     });
     await inMemoryPacketsRepository.create(packet);
 

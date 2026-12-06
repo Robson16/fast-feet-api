@@ -1,0 +1,255 @@
+{
+  "users": [
+    {
+      "id": "11111111-1111-4111-8111-111111111101",
+      "name": "Tiago Luchtenberg",
+      "cpf": "12345678909",
+      "email": "entregador@fastfeet.com",
+      "role": "DELIVERER"
+    },
+    {
+      "id": "11111111-1111-4111-8111-111111111102",
+      "name": "Carlos Mendes",
+      "cpf": "98765432100",
+      "email": "carlos.entregador@fastfeet.com",
+      "role": "DELIVERER"
+    },
+    {
+      "id": "11111111-1111-4111-8111-111111111103",
+      "name": "Mariana Costa",
+      "cpf": "52998224725",
+      "email": "mariana.costa@example.com",
+      "role": "RECIPIENT"
+    },
+    {
+      "id": "11111111-1111-4111-8111-111111111104",
+      "name": "Lucas Ferreira",
+      "cpf": "71428793860",
+      "email": "lucas.ferreira@example.com",
+      "role": "RECIPIENT"
+    }
+  ],
+  "destinations": [
+    {
+      "id": "22222222-2222-4222-8222-222222222201",
+      "recipientId": "11111111-1111-4111-8111-111111111103",
+      "title": "Residência Mariana",
+      "addressStreet": "Rua Barão de Jundiaí",
+      "addressNumber": "412",
+      "addressComplement": "Apto 34",
+      "addressZipCode": "13201-010",
+      "addressNeighborhood": "Centro",
+      "addressCity": "Jundiaí",
+      "addressState": "SP",
+      "addressCountry": "Brazil",
+      "latitude": -23.1887,
+      "longitude": -46.8842
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222202",
+      "recipientId": "11111111-1111-4111-8111-111111111103",
+      "title": "Escritório Anhangabaú",
+      "addressStreet": "Avenida Nove de Julho",
+      "addressNumber": "1850",
+      "addressComplement": "Sala 602",
+      "addressZipCode": "13208-056",
+      "addressNeighborhood": "Anhangabaú",
+      "addressCity": "Jundiaí",
+      "addressState": "SP",
+      "addressCountry": "Brazil",
+      "latitude": -23.1965,
+      "longitude": -46.8924
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222203",
+      "recipientId": "11111111-1111-4111-8111-111111111104",
+      "title": "Casa Vila Arens",
+      "addressStreet": "Rua Moreira César",
+      "addressNumber": "290",
+      "addressComplement": "Casa 2",
+      "addressZipCode": "13202-600",
+      "addressNeighborhood": "Vila Arens",
+      "addressCity": "Jundiaí",
+      "addressState": "SP",
+      "addressCountry": "Brazil",
+      "latitude": -23.1998,
+      "longitude": -46.8769
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222204",
+      "recipientId": "11111111-1111-4111-8111-111111111104",
+      "title": "Condomínio Eloy Chaves",
+      "addressStreet": "Avenida Benedicto Castilho de Andrade",
+      "addressNumber": "740",
+      "addressComplement": "Bloco B, Apto 12",
+      "addressZipCode": "13212-070",
+      "addressNeighborhood": "Eloy Chaves",
+      "addressCity": "Jundiaí",
+      "addressState": "SP",
+      "addressCountry": "Brazil",
+      "latitude": -23.1852,
+      "longitude": -46.9731
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222205",
+      "recipientId": "11111111-1111-4111-8111-111111111103",
+      "title": "Loja Retiro",
+      "addressStreet": "Avenida Dona Manoela Lacerda de Vergueiro",
+      "addressNumber": "120",
+      "addressComplement": "Térreo",
+      "addressZipCode": "13209-470",
+      "addressNeighborhood": "Retiro",
+      "addressCity": "Jundiaí",
+      "addressState": "SP",
+      "addressCountry": "Brazil",
+      "latitude": -23.1804,
+      "longitude": -46.9056
+    }
+  ],
+  "packets": [
+    {
+      "id": "33333333-3333-4333-8333-333333333301",
+      "status": "AWAITING_WITHDRAWAL",
+      "delivererId": null,
+      "destinationId": "22222222-2222-4222-8222-222222222201",
+      "createdDaysAgo": 0,
+      "updatedDaysAgo": null
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333302",
+      "status": "AWAITING_WITHDRAWAL",
+      "delivererId": null,
+      "destinationId": "22222222-2222-4222-8222-222222222202",
+      "createdDaysAgo": 0,
+      "updatedDaysAgo": null
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333303",
+      "status": "AWAITING_WITHDRAWAL",
+      "delivererId": null,
+      "destinationId": "22222222-2222-4222-8222-222222222203",
+      "createdDaysAgo": 1,
+      "updatedDaysAgo": null
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333304",
+      "status": "AWAITING_WITHDRAWAL",
+      "delivererId": null,
+      "destinationId": "22222222-2222-4222-8222-222222222204",
+      "createdDaysAgo": 1,
+      "updatedDaysAgo": null
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333305",
+      "status": "AWAITING_WITHDRAWAL",
+      "delivererId": null,
+      "destinationId": "22222222-2222-4222-8222-222222222205",
+      "createdDaysAgo": 0,
+      "updatedDaysAgo": null
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333306",
+      "status": "WITHDRAWN",
+      "delivererId": "11111111-1111-4111-8111-111111111101",
+      "destinationId": "22222222-2222-4222-8222-222222222201",
+      "createdDaysAgo": 1,
+      "updatedDaysAgo": 0
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333307",
+      "status": "WITHDRAWN",
+      "delivererId": "11111111-1111-4111-8111-111111111101",
+      "destinationId": "22222222-2222-4222-8222-222222222203",
+      "createdDaysAgo": 1,
+      "updatedDaysAgo": 0
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333308",
+      "status": "WITHDRAWN",
+      "delivererId": "11111111-1111-4111-8111-111111111101",
+      "destinationId": "22222222-2222-4222-8222-222222222202",
+      "createdDaysAgo": 2,
+      "updatedDaysAgo": 0
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333309",
+      "status": "WITHDRAWN",
+      "delivererId": "11111111-1111-4111-8111-111111111102",
+      "destinationId": "22222222-2222-4222-8222-222222222204",
+      "createdDaysAgo": 1,
+      "updatedDaysAgo": 0
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333310",
+      "status": "DELIVERED",
+      "delivererId": "11111111-1111-4111-8111-111111111101",
+      "destinationId": "22222222-2222-4222-8222-222222222201",
+      "createdDaysAgo": 1,
+      "updatedDaysAgo": 0
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333311",
+      "status": "DELIVERED",
+      "delivererId": "11111111-1111-4111-8111-111111111101",
+      "destinationId": "22222222-2222-4222-8222-222222222205",
+      "createdDaysAgo": 1,
+      "updatedDaysAgo": 0
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333312",
+      "status": "DELIVERED",
+      "delivererId": "11111111-1111-4111-8111-111111111101",
+      "destinationId": "22222222-2222-4222-8222-222222222202",
+      "createdDaysAgo": 2,
+      "updatedDaysAgo": 1
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333313",
+      "status": "DELIVERED",
+      "delivererId": "11111111-1111-4111-8111-111111111101",
+      "destinationId": "22222222-2222-4222-8222-222222222203",
+      "createdDaysAgo": 2,
+      "updatedDaysAgo": 1
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333314",
+      "status": "RETURNED",
+      "delivererId": "11111111-1111-4111-8111-111111111101",
+      "destinationId": "22222222-2222-4222-8222-222222222204",
+      "createdDaysAgo": 4,
+      "updatedDaysAgo": 2
+    }
+  ],
+  "notifications": [
+    {
+      "id": "44444444-4444-4444-8444-444444444401",
+      "recipientId": "11111111-1111-4111-8111-111111111103",
+      "packetId": "33333333-3333-4333-8333-333333333306",
+      "idempotencyKey": "seed-notif-01",
+      "title": "Encomenda retirada para entrega",
+      "content": "Seu pacote com destino a Residência Mariana foi retirado pelo entregador e está a caminho.",
+      "isRead": false,
+      "createdDaysAgo": 0
+    },
+    {
+      "id": "44444444-4444-4444-8444-444444444402",
+      "recipientId": "11111111-1111-4111-8111-111111111103",
+      "packetId": "33333333-3333-4333-8333-333333333310",
+      "idempotencyKey": "seed-notif-02",
+      "title": "Encomenda entregue!",
+      "content": "Seu pacote com destino a Residência Mariana foi entregue com sucesso.",
+      "isRead": true,
+      "createdDaysAgo": 0
+    },
+    {
+      "id": "44444444-4444-4444-8444-444444444403",
+      "recipientId": "11111111-1111-4111-8111-111111111104",
+      "packetId": "33333333-3333-4333-8333-333333333307",
+      "idempotencyKey": "seed-notif-03",
+      "title": "Encomenda em rota de entrega",
+      "content": "Seu pacote com destino a Casa Vila Arens saiu para entrega.",
+      "isRead": false,
+      "createdDaysAgo": 0
+    }
+  ]
+}
