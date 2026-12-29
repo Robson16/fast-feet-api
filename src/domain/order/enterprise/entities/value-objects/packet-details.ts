@@ -5,6 +5,8 @@ export interface PacketDetailsProps {
   packetId: UniqueEntityID;
   recipientId: UniqueEntityID;
   delivererId?: UniqueEntityID | null;
+  delivererName?: string | null;
+  destinationTitle: string;
   destinationId: UniqueEntityID;
   recipient: string;
   addressStreet: string;
@@ -22,6 +24,10 @@ export interface PacketDetailsProps {
   deliveryPhotoMimeType?: string;
   deliveryPhotoSize?: number;
   deliveryPhotoUploadedAt?: Date;
+  withdrawnAt?: Date | null;
+  deliveredAt?: Date | null;
+  returnedAt?: Date | null;
+  returnReason?: string | null;
   createdAt: Date;
   updatedAt?: Date | null;
 }
@@ -35,12 +41,20 @@ export class PacketDetails extends ValueObject<PacketDetailsProps> {
     return this.props.destinationId;
   }
 
+  get destinationTitle() {
+    return this.props.destinationTitle;
+  }
+
   get recipientId() {
     return this.props.recipientId;
   }
 
   get delivererId() {
     return this.props.delivererId;
+  }
+
+  get delivererName() {
+    return this.props.delivererName;
   }
 
   get recipient() {
@@ -105,6 +119,22 @@ export class PacketDetails extends ValueObject<PacketDetailsProps> {
 
   get deliveryPhotoUploadedAt() {
     return this.props.deliveryPhotoUploadedAt;
+  }
+
+  get withdrawnAt() {
+    return this.props.withdrawnAt;
+  }
+
+  get deliveredAt() {
+    return this.props.deliveredAt;
+  }
+
+  get returnedAt() {
+    return this.props.returnedAt;
+  }
+
+  get returnReason() {
+    return this.props.returnReason;
   }
 
   get createdAt() {

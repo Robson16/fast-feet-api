@@ -10,6 +10,7 @@ import { DestinationGetUseCase } from "@/domain/order/application/use-cases/dest
 import { DestinationListUseCase } from "@/domain/order/application/use-cases/destination-list.usecase";
 import { PacketCreateUseCase } from "@/domain/order/application/use-cases/packet-create.usecase";
 import { PacketDeleteUseCase } from "@/domain/order/application/use-cases/packet-delete.usecase";
+import { PacketEditUseCase } from "@/domain/order/application/use-cases/packet-edit.usecase";
 import { PacketGetUseCase } from "@/domain/order/application/use-cases/packet-get.usecase";
 import { PacketGetDeliveryPhotoUseCase } from "@/domain/order/application/use-cases/packet-get-delivery-photo.usecase";
 import { PacketListAdminUseCase } from "@/domain/order/application/use-cases/packet-list-admin.usecase";
@@ -47,6 +48,7 @@ import { PacketAwaitingWithdrawalController } from "./controllers/packet/packet-
 import { PacketCreateController } from "./controllers/packet/packet-create.controller";
 import { PacketDeleteController } from "./controllers/packet/packet-delete.controller";
 import { PacketDeliveredController } from "./controllers/packet/packet-delivered.controller";
+import { PacketEditController } from "./controllers/packet/packet-edit.controller";
 import { PacketGetController } from "./controllers/packet/packet-get.controller";
 import { PacketGetDeliveryPhotoController } from "./controllers/packet/packet-get-delivery-photo.controller";
 import { PacketListAdminController } from "./controllers/packet/packet-list-admin.controller";
@@ -104,6 +106,7 @@ import { UserResetPasswordController } from "./controllers/user/user-reset-passw
     // Packets - Parameterized routes (/packets/:id and sub-routes)
     PacketGetController,
     PacketDeleteController,
+    PacketEditController,
     PacketWithdrawnController,
     PacketReturnedController,
     PacketAwaitingWithdrawalController,
@@ -150,6 +153,7 @@ import { UserResetPasswordController } from "./controllers/user/user-reset-passw
     PacketListAwaitingUseCase,
     PacketListNearbyByDelivererUseCase,
     PacketListAdminUseCase,
+    PacketEditUseCase,
     PacketDeleteUseCase,
     PacketUpdateStatusToWithdrawnUseCase,
     PacketUpdateStatusToReturnedUseCase,

@@ -13,6 +13,10 @@ export interface PacketProps {
   deliveryPhotoMimeType?: string;
   deliveryPhotoSize?: number;
   deliveryPhotoUploadedAt?: Date;
+  withdrawnAt?: Date;
+  deliveredAt?: Date;
+  returnedAt?: Date;
+  returnReason?: string;
   createdAt: Date;
   updatedAt?: Date | null;
 }
@@ -20,6 +24,12 @@ export interface PacketProps {
 export class Packet extends Entity<PacketProps> {
   get destinationId() {
     return this.props.destinationId;
+  }
+
+  set destinationId(destinationId: UniqueEntityID) {
+    this.props.destinationId = destinationId;
+
+    this.touch();
   }
 
   get delivererId() {
@@ -78,6 +88,46 @@ export class Packet extends Entity<PacketProps> {
 
   set deliveryPhotoUploadedAt(deliveryPhotoUploadedAt: Date | undefined) {
     this.props.deliveryPhotoUploadedAt = deliveryPhotoUploadedAt;
+
+    this.touch();
+  }
+
+  get withdrawnAt() {
+    return this.props.withdrawnAt;
+  }
+
+  set withdrawnAt(withdrawnAt: Date | undefined) {
+    this.props.withdrawnAt = withdrawnAt;
+
+    this.touch();
+  }
+
+  get deliveredAt() {
+    return this.props.deliveredAt;
+  }
+
+  set deliveredAt(deliveredAt: Date | undefined) {
+    this.props.deliveredAt = deliveredAt;
+
+    this.touch();
+  }
+
+  get returnedAt() {
+    return this.props.returnedAt;
+  }
+
+  set returnedAt(returnedAt: Date | undefined) {
+    this.props.returnedAt = returnedAt;
+
+    this.touch();
+  }
+
+  get returnReason() {
+    return this.props.returnReason;
+  }
+
+  set returnReason(returnReason: string | undefined) {
+    this.props.returnReason = returnReason;
 
     this.touch();
   }

@@ -134,6 +134,7 @@ export class InMemoryPacketsRepository implements PacketsRepository {
     return PacketDetails.create({
       packetId: packet.id,
       destinationId: packet.destinationId,
+      destinationTitle: destination.title,
       recipientId: destination.recipientId,
       delivererId: packet.delivererId,
       recipient: recipient.name,
@@ -152,6 +153,10 @@ export class InMemoryPacketsRepository implements PacketsRepository {
       deliveryPhotoMimeType: packet.deliveryPhotoMimeType,
       deliveryPhotoSize: packet.deliveryPhotoSize,
       deliveryPhotoUploadedAt: packet.deliveryPhotoUploadedAt,
+      withdrawnAt: packet.withdrawnAt,
+      deliveredAt: packet.deliveredAt,
+      returnedAt: packet.returnedAt,
+      returnReason: packet.returnReason,
       createdAt: packet.createdAt,
       updatedAt: packet.updatedAt,
     });

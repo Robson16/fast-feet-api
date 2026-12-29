@@ -1,4 +1,22 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+
+export class PacketDeliveryPhotoMetadataDto {
+  @ApiProperty({ example: "image/jpeg" })
+  mimeType: string = "";
+
+  @ApiProperty({
+    example: 245760,
+    description: "File size in bytes.",
+  })
+  size: number = 0;
+
+  @ApiProperty({
+    type: String,
+    format: "date-time",
+    example: "2024-01-01T12:00:00.000Z",
+  })
+  uploadedAt: string = "";
+}
 
 export class PacketResponseDto {
   @ApiProperty({ example: "f4ce0bf8-91a6-44c8-b5b4-eadcfe0e2c90" })
@@ -24,6 +42,37 @@ export class PacketResponseDto {
     type: String,
     format: "date-time",
     example: "2024-01-01T12:00:00.000Z",
+    nullable: true,
+  })
+  withdrawnAt: string | null = null;
+
+  @ApiProperty({
+    type: String,
+    format: "date-time",
+    example: "2024-01-01T12:00:00.000Z",
+    nullable: true,
+  })
+  deliveredAt: string | null = null;
+
+  @ApiProperty({
+    type: String,
+    format: "date-time",
+    example: "2024-01-01T12:00:00.000Z",
+    nullable: true,
+  })
+  returnedAt: string | null = null;
+
+  @ApiProperty({
+    type: String,
+    example: "Recipient absent after two attempts.",
+    nullable: true,
+  })
+  returnReason: string | null = null;
+
+  @ApiProperty({
+    type: String,
+    format: "date-time",
+    example: "2024-01-01T12:00:00.000Z",
   })
   createdAt: string = "";
 
@@ -36,12 +85,54 @@ export class PacketResponseDto {
   updatedAt: string | null = null;
 }
 
+export class PacketListItemDto extends PacketResponseDto {
+  @ApiProperty({ example: "Jane Doe" })
+  recipient: string = "";
+
+  @ApiProperty({ example: "Home" })
+  destinationTitle: string = "";
+
+  @ApiProperty({ example: "Example Neighborhood" })
+  addressNeighborhood: string = "";
+
+  @ApiProperty({ example: "Example City" })
+  addressCity: string = "";
+
+  @ApiProperty({ example: "XX" })
+  addressState: string = "";
+
+  @ApiProperty({
+    type: String,
+    example: "John Deliverer",
+    nullable: true,
+  })
+  delivererName: string | null = null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    example: 850,
+    description:
+      "Distance in meters from the searched coordinates (returned on nearby queries).",
+  })
+  distanceMeters?: number;
+}
+
 export class PacketDetailsDto extends PacketResponseDto {
   @ApiProperty({ example: "c3ce0bf8-91a6-44c8-b5b4-eadcfe0e2c90" })
   recipientId: string = "";
 
   @ApiProperty({ example: "Jane Doe" })
   recipient: string = "";
+
+  @ApiProperty({
+    type: String,
+    example: "John Deliverer",
+    nullable: true,
+  })
+  delivererName: string | null = null;
+
+  @ApiProperty({ example: "Home" })
+  destinationTitle: string = "";
 
   @ApiProperty({ example: "Main Street" })
   addressStreet: string = "";
@@ -64,14 +155,20 @@ export class PacketDetailsDto extends PacketResponseDto {
   @ApiProperty({ example: "XX" })
   addressState: string = "";
 
-  @ApiProperty({ type: String, example: "Brazil", nullable: true })
-  addressCountry: string | null = null;
+  @ApiProperty({ example: "Brazil" })
+  addressCountry: string = "";
 
   @ApiProperty({ example: -23.1857 })
   latitude: number = 0;
 
   @ApiProperty({ example: -46.8978 })
   longitude: number = 0;
+
+  @ApiProperty({
+    type: () => PacketDeliveryPhotoMetadataDto,
+    nullable: true,
+  })
+  deliveryPhoto: PacketDeliveryPhotoMetadataDto | null = null;
 }
 
 export class PacketEnvelopeResponseDto {
@@ -85,14 +182,37 @@ export class PacketDetailsResponseDto {
 }
 
 export class PacketListResponseDto {
-  @ApiProperty({ type: [PacketResponseDto] })
-  packets: PacketResponseDto[] = [];
+  @ApiProperty({ type: [PacketListItemDto] })
+  packets: PacketListItemDto[] = [];
 
   @ApiProperty({ example: 1 })
   page: number = 1;
 
   @ApiProperty({ example: 20 })
   perPage: number = 20;
+
+  @ApiProperty({ example: 42 })
+  total: number = 0;
+
+  @ApiProperty({ example: 3 })
+  totalPages: number = 0;
+}
+
+export class PacketSummaryResponseDto {
+  @ApiProperty({ example: 12 })
+  awaitingWithdrawal: number = 0;
+
+  @ApiProperty({ example: 8 })
+  withdrawn: number = 0;
+
+  @ApiProperty({ example: 20 })
+  delivered: number = 0;
+
+  @ApiProperty({ example: 2 })
+  returned: number = 0;
+
+  @ApiProperty({ example: 42 })
+  total: number = 0;
 }
 
 export class DeliveryPhotoResponseDto {

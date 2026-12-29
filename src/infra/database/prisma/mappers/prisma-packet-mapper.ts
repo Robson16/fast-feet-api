@@ -15,18 +15,14 @@ export class PrismaPacketMapper {
           ? new UniqueEntityID(raw.delivererId)
           : undefined,
         status: raw.status as PacketStatus,
-        deliveryPhotoKey: raw.deliveryPhotoKey
-          ? raw.deliveryPhotoKey
-          : undefined,
-        deliveryPhotoMimeType: raw.deliveryPhotoMimeType
-          ? raw.deliveryPhotoMimeType
-          : undefined,
-        deliveryPhotoSize: raw.deliveryPhotoSize
-          ? raw.deliveryPhotoSize
-          : undefined,
-        deliveryPhotoUploadedAt: raw.deliveryPhotoUploadedAt
-          ? raw.deliveryPhotoUploadedAt
-          : undefined,
+        deliveryPhotoKey: raw.deliveryPhotoKey ?? undefined,
+        deliveryPhotoMimeType: raw.deliveryPhotoMimeType ?? undefined,
+        deliveryPhotoSize: raw.deliveryPhotoSize ?? undefined,
+        deliveryPhotoUploadedAt: raw.deliveryPhotoUploadedAt ?? undefined,
+        withdrawnAt: raw.withdrawnAt ?? undefined,
+        deliveredAt: raw.deliveredAt ?? undefined,
+        returnedAt: raw.returnedAt ?? undefined,
+        returnReason: raw.returnReason ?? undefined,
         createdAt: raw.createdAt,
         updatedAt: raw.updatedAt,
       },
@@ -40,18 +36,14 @@ export class PrismaPacketMapper {
       destinationId: packet.destinationId.toString(),
       delivererId: packet.delivererId ? packet.delivererId.toString() : null,
       status: packet.status,
-      deliveryPhotoKey: packet.deliveryPhotoKey
-        ? packet.deliveryPhotoKey
-        : null,
-      deliveryPhotoMimeType: packet.deliveryPhotoMimeType
-        ? packet.deliveryPhotoMimeType
-        : null,
-      deliveryPhotoSize: packet.deliveryPhotoSize
-        ? packet.deliveryPhotoSize
-        : null,
-      deliveryPhotoUploadedAt: packet.deliveryPhotoUploadedAt
-        ? packet.deliveryPhotoUploadedAt
-        : null,
+      deliveryPhotoKey: packet.deliveryPhotoKey ?? null,
+      deliveryPhotoMimeType: packet.deliveryPhotoMimeType ?? null,
+      deliveryPhotoSize: packet.deliveryPhotoSize ?? null,
+      deliveryPhotoUploadedAt: packet.deliveryPhotoUploadedAt ?? null,
+      withdrawnAt: packet.withdrawnAt ?? null,
+      deliveredAt: packet.deliveredAt ?? null,
+      returnedAt: packet.returnedAt ?? null,
+      returnReason: packet.returnReason ?? null,
     };
   }
 }
