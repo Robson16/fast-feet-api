@@ -20,6 +20,7 @@ model User {
   destination  Destination[]
   notification Notification[]
 
+  @@index([role, createdAt(sort: Desc)])
   @@map("users")
 }
 
@@ -39,13 +40,20 @@ model Packet {
   deliveryPhotoMimeType   String?      @map("delivery_photo_mime_type")
   deliveryPhotoSize       Int?         @map("delivery_photo_size")
   deliveryPhotoUploadedAt DateTime?    @map("delivery_photo_uploaded_at")
+  withdrawnAt             DateTime?    @map("withdrawn_at")
+  deliveredAt             DateTime?    @map("delivered_at")
+  returnedAt              DateTime?    @map("returned_at")
+  returnReason            String?      @map("return_reason")
   createdAt               DateTime     @default(now()) @map("created_at")
   updatedAt               DateTime?    @updatedAt @map("updated_at")
 
-  deliverer     User?          @relation(fields: [delivererId], references: [id])
+  deliverer     User?          @relation(fields: [delivererId], references: [id], onDelete: Restrict)
   destination   Destination    @relation(fields: [destinationId], references: [id])
   notifications Notification[]
 
+  @@index([status, createdAt(sort: Desc)])
+  @@index([delivererId, createdAt(sort: Desc)])
+  @@index([destinationId])
   @@map("packets")
 }
 
@@ -69,6 +77,8 @@ model Destination {
   recipient User     @relation(fields: [recipientId], references: [id])
   packets   Packet[]
 
+  @@index([recipientId])
+  @@index([addressState, addressCity, addressNeighborhood])
   @@map("destinations")
 }
 
