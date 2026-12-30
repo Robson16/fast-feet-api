@@ -44,6 +44,8 @@ export class PrismaPacketMapper {
       deliveredAt: packet.deliveredAt ?? null,
       returnedAt: packet.returnedAt ?? null,
       returnReason: packet.returnReason ?? null,
+      createdAt: packet.createdAt,
+      updatedAt: packet.updatedAt,
     };
   }
 }
