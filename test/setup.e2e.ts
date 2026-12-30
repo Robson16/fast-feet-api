@@ -33,6 +33,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await prisma.packetStatusEvent.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.packet.deleteMany();
   await prisma.destination.deleteMany();
