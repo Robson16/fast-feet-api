@@ -155,8 +155,8 @@ export class PacketDetailsDto extends PacketResponseDto {
   @ApiProperty({ example: "XX" })
   addressState: string = "";
 
-  @ApiProperty({ example: "Brazil" })
-  addressCountry: string = "";
+  @ApiProperty({ type: String, example: "Brazil", nullable: true })
+  addressCountry: string | null = null;
 
   @ApiProperty({ example: -23.1857 })
   latitude: number = 0;
