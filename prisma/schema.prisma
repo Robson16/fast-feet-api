@@ -16,9 +16,11 @@ model User {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @updatedAt @map("updated_at")
 
-  packets      Packet[]
-  destination  Destination[]
-  notification Notification[]
+  packets               Packet[]
+  destination           Destination[]
+  notification          Notification[]
+  packetEventsActed     PacketStatusEvent[] @relation("PacketEventActor")
+  packetEventsDelivered PacketStatusEvent[] @relation("PacketEventDeliverer")
 
   @@index([role, createdAt(sort: Desc)])
   @@map("users")
@@ -47,14 +49,33 @@ model Packet {
   createdAt               DateTime     @default(now()) @map("created_at")
   updatedAt               DateTime?    @updatedAt @map("updated_at")
 
-  deliverer     User?          @relation(fields: [delivererId], references: [id], onDelete: Restrict)
-  destination   Destination    @relation(fields: [destinationId], references: [id])
+  deliverer     User?               @relation(fields: [delivererId], references: [id], onDelete: Restrict)
+  destination   Destination         @relation(fields: [destinationId], references: [id])
   notifications Notification[]
+  statusEvents  PacketStatusEvent[]
 
   @@index([status, createdAt(sort: Desc)])
   @@index([delivererId, createdAt(sort: Desc)])
   @@index([destinationId])
   @@map("packets")
+}
+
+model PacketStatusEvent {
+  id          String        @id @default(uuid())
+  packetId    String        @map("packet_id")
+  fromStatus  PacketStatus? @map("from_status")
+  toStatus    PacketStatus  @map("to_status")
+  changedById String?       @map("changed_by_id")
+  delivererId String?       @map("deliverer_id")
+  reason      String?
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  packet    Packet @relation(fields: [packetId], references: [id])
+  changedBy User?  @relation("PacketEventActor", fields: [changedById], references: [id], onDelete: SetNull)
+  deliverer User?  @relation("PacketEventDeliverer", fields: [delivererId], references: [id], onDelete: SetNull)
+
+  @@index([packetId, createdAt])
+  @@map("packet_status_events")
 }
 
 model Destination {
