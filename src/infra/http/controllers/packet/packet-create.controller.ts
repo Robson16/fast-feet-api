@@ -19,6 +19,8 @@ import {
 
 import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
 import { PacketCreateUseCase } from "@/domain/order/application/use-cases/packet-create.usecase";
+import { CurrentUser } from "@/infra/auth/current-user-decorator";
+import { UserPayload } from "@/infra/auth/jwt.strategy";
 import { Roles } from "@/infra/auth/roles-decorator";
 import { PacketEnvelopeResponseDto } from "@/infra/http/dtos/packet-response.dto";
 import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
@@ -51,10 +53,14 @@ export class PacketCreateController {
   @ApiForbiddenResponse({ description: "Requires ADMIN role." })
   @ApiNotFoundResponse({ description: "Destination not found." })
   async handle(
+    @CurrentUser() user: UserPayload,
     @Body(new ZodValidationPipe(packetCreateBodySchema))
     body: PacketCreateBodySchema,
   ) {
-    const result = await this.packetCreate.execute(body);
+    const result = await this.packetCreate.execute({
+      destinationId: body.destinationId,
+      changedById: user.sub,
+    });
 
     if (result.isLeft()) {
       const error = result.value;

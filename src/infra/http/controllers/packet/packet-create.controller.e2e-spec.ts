@@ -79,6 +79,23 @@ describe("Packet Create Controller (E2E)", () => {
       destinationId: destination.id.toString(),
       status: "AWAITING_WITHDRAWAL",
     });
+
+    const eventsOnDatabase = await prisma.packetStatusEvent.findMany({
+      where: {
+        packetId: response.body.packet.id,
+      },
+    });
+
+    expect(eventsOnDatabase).toHaveLength(1);
+    expect(eventsOnDatabase[0]).toMatchObject({
+      packetId: response.body.packet.id,
+      fromStatus: null,
+      toStatus: "AWAITING_WITHDRAWAL",
+      changedById: admin.id.toString(),
+      delivererId: null,
+      reason: null,
+      createdAt: packetOnDatabase?.createdAt,
+    });
   });
 
   it("[POST] /packets - should return 400 when destinationId is invalid", async () => {
@@ -117,6 +134,7 @@ describe("Packet Create Controller (E2E)", () => {
       });
 
     expect(response.statusCode).toBe(404);
+    expect(await prisma.packetStatusEvent.count()).toBe(0);
   });
 
   it("[POST] /packets - should return 401 when unauthenticated", async () => {
