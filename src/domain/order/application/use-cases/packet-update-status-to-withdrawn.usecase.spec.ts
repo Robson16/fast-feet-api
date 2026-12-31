@@ -3,6 +3,7 @@ import { packetMaker } from "test/factories/packet/packet-maker";
 import { userMaker } from "test/factories/user/user-maker";
 import { InMemoryDestinationsRepository } from "test/repositories/in-memory-destinations-repository";
 import { InMemoryNotificationsRepository } from "test/repositories/in-memory-notifications-repository";
+import { InMemoryPacketStatusEventsRepository } from "test/repositories/in-memory-packet-status-events-repository";
 import { InMemoryPacketsRepository } from "test/repositories/in-memory-packets-repository";
 import { InMemoryTransactionManager } from "test/repositories/in-memory-transaction-manager";
 import { InMemoryUsersRepository } from "test/repositories/in-memory-users-repository";
@@ -18,6 +19,7 @@ import { PacketUpdateStatusToWithdrawnUseCase } from "./packet-update-status-to-
 let inMemoryUsersRepository: InMemoryUsersRepository;
 let inMemoryDestinationsRepository: InMemoryDestinationsRepository;
 let inMemoryPacketsRepository: InMemoryPacketsRepository;
+let inMemoryPacketStatusEventsRepository: InMemoryPacketStatusEventsRepository;
 let inMemoryNotificationsRepository: InMemoryNotificationsRepository;
 let notificationCreateUseCase: NotificationCreateUseCase;
 let inMemoryTransactionManager: InMemoryTransactionManager;
@@ -31,6 +33,8 @@ describe("Withdrawal Packet", () => {
       inMemoryUsersRepository,
       inMemoryDestinationsRepository,
     );
+    inMemoryPacketStatusEventsRepository =
+      new InMemoryPacketStatusEventsRepository();
     inMemoryNotificationsRepository = new InMemoryNotificationsRepository();
     notificationCreateUseCase = new NotificationCreateUseCase(
       inMemoryNotificationsRepository,
@@ -40,12 +44,13 @@ describe("Withdrawal Packet", () => {
       inMemoryUsersRepository,
       inMemoryPacketsRepository,
       inMemoryDestinationsRepository,
+      inMemoryPacketStatusEventsRepository,
       notificationCreateUseCase,
       inMemoryTransactionManager,
     );
   });
 
-  it("should be able to withdrawal a packet and create a notification", async () => {
+  it("should be able to withdrawal a packet, record a status event, and create a notification", async () => {
     const destination = destinationMaker();
     await inMemoryDestinationsRepository.create(destination);
 
@@ -66,9 +71,23 @@ describe("Withdrawal Packet", () => {
     });
 
     expect(result.isRight()).toBe(true);
-    expect(inMemoryPacketsRepository.items[0]).toMatchObject({
+
+    const updatedPacket = inMemoryPacketsRepository.items[0];
+    expect(updatedPacket).toMatchObject({
       delivererId: deliverer.id,
       status: "WITHDRAWN",
+      withdrawnAt: expect.any(Date),
+    });
+
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(1);
+    expect(inMemoryPacketStatusEventsRepository.items[0]).toMatchObject({
+      packetId: packet.id,
+      fromStatus: "AWAITING_WITHDRAWAL",
+      toStatus: "WITHDRAWN",
+      changedById: deliverer.id,
+      delivererId: deliverer.id,
+      reason: null,
+      createdAt: updatedPacket.withdrawnAt,
     });
 
     expect(inMemoryNotificationsRepository.items).toHaveLength(1);
@@ -92,6 +111,7 @@ describe("Withdrawal Packet", () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -111,6 +131,7 @@ describe("Withdrawal Packet", () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -128,6 +149,7 @@ describe("Withdrawal Packet", () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -147,6 +169,7 @@ describe("Withdrawal Packet", () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -168,6 +191,7 @@ describe("Withdrawal Packet", () => {
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(UnavailablePacketError);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 });

@@ -87,6 +87,7 @@ describe("Packet Withdrawal Controller (E2E)", () => {
       destinationId: destination.id.toString(),
       delivererId: deliverer.id.toString(),
       status: "WITHDRAWN",
+      withdrawnAt: expect.any(String),
     });
 
     const packetOnDatabase = await prisma.packet.findUnique({
@@ -97,6 +98,26 @@ describe("Packet Withdrawal Controller (E2E)", () => {
       id: packet.id.toString(),
       delivererId: deliverer.id.toString(),
       status: "WITHDRAWN",
+      withdrawnAt: expect.any(Date),
+    });
+
+    expect(response.body.packet.withdrawnAt).toBe(
+      packetOnDatabase?.withdrawnAt?.toISOString(),
+    );
+
+    const statusEvents = await prisma.packetStatusEvent.findMany({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(statusEvents).toHaveLength(1);
+    expect(statusEvents[0]).toMatchObject({
+      packetId: packet.id.toString(),
+      fromStatus: "AWAITING_WITHDRAWAL",
+      toStatus: "WITHDRAWN",
+      changedById: deliverer.id.toString(),
+      delivererId: deliverer.id.toString(),
+      reason: null,
+      createdAt: packetOnDatabase?.withdrawnAt,
     });
   });
 
@@ -144,6 +165,20 @@ describe("Packet Withdrawal Controller (E2E)", () => {
     });
 
     expect(response.body.packet.delivererId).toBe(deliverer.id.toString());
+
+    const statusEvents = await prisma.packetStatusEvent.findMany({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(statusEvents).toHaveLength(1);
+    expect(statusEvents[0]).toMatchObject({
+      packetId: packet.id.toString(),
+      fromStatus: "AWAITING_WITHDRAWAL",
+      toStatus: "WITHDRAWN",
+      changedById: deliverer.id.toString(),
+      delivererId: deliverer.id.toString(),
+      reason: null,
+    });
   });
 
   it("[POST] /packets/:id/withdrawal - should return 400 when id is not a valid UUID", async () => {
@@ -201,6 +236,12 @@ describe("Packet Withdrawal Controller (E2E)", () => {
     });
 
     expect(notificationsCount).toBe(0);
+
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(statusEventsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/withdrawal - should return 403 when authenticated as a RECIPIENT", async () => {
@@ -231,6 +272,12 @@ describe("Packet Withdrawal Controller (E2E)", () => {
     });
 
     expect(notificationsCount).toBe(0);
+
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(statusEventsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/withdrawal - should return 404 when packet does not exist", async () => {
@@ -255,6 +302,12 @@ describe("Packet Withdrawal Controller (E2E)", () => {
     });
 
     expect(notificationsCount).toBe(0);
+
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: randomPacket },
+    });
+
+    expect(statusEventsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/withdrawal - should return 409 when packet is already withdrawn", async () => {
@@ -289,6 +342,12 @@ describe("Packet Withdrawal Controller (E2E)", () => {
     });
 
     expect(notificationsCount).toBe(0);
+
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(statusEventsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/withdrawal - should return 409 when packet is already delivered", async () => {
@@ -323,5 +382,11 @@ describe("Packet Withdrawal Controller (E2E)", () => {
     });
 
     expect(notificationsCount).toBe(0);
+
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(statusEventsCount).toBe(0);
   });
 });
