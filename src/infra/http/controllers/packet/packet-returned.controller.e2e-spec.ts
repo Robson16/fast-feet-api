@@ -91,6 +91,8 @@ describe("Packet Returned Controller (E2E)", () => {
       destinationId: destination.id.toString(),
       delivererId: null,
       status: "RETURNED",
+      returnedAt: expect.any(String),
+      returnReason: null,
     });
 
     const packetOnDatabase = await prisma.packet.findUnique({
@@ -101,7 +103,141 @@ describe("Packet Returned Controller (E2E)", () => {
       id: packet.id.toString(),
       delivererId: null,
       status: "RETURNED",
+      returnedAt: expect.any(Date),
+      returnReason: null,
     });
+
+    expect(response.body.packet.returnedAt).toBe(
+      packetOnDatabase?.returnedAt?.toISOString(),
+    );
+
+    const statusEvents = await prisma.packetStatusEvent.findMany({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(statusEvents).toHaveLength(1);
+    expect(statusEvents[0]).toMatchObject({
+      packetId: packet.id.toString(),
+      fromStatus: "WITHDRAWN",
+      toStatus: "RETURNED",
+      changedById: admin.id.toString(),
+      delivererId: deliverer.id.toString(),
+      reason: null,
+      createdAt: packetOnDatabase?.returnedAt,
+    });
+  });
+
+  it("[POST] /packets/:id/returned - should persist optional returnReason on packet and status event", async () => {
+    const admin = await userFactory.makePrismaUser({
+      role: Role.create("ADMIN"),
+    });
+    const accessToken = jwt.sign({
+      sub: admin.id.toString(),
+      role: admin.role.value,
+    });
+
+    const deliverer = await userFactory.makePrismaUser({
+      role: Role.create("DELIVERER"),
+    });
+    const recipient = await userFactory.makePrismaUser({
+      role: Role.create("RECIPIENT"),
+    });
+    const destination = await destinationFactory.makePrismaDestination({
+      recipientId: recipient.id,
+    });
+    const packet = await packetFactory.makePrismaPacket({
+      destinationId: destination.id,
+      delivererId: deliverer.id,
+      status: "WITHDRAWN",
+    });
+
+    const response = await request(app.getHttpServer())
+      .post(`/packets/${packet.id.toString()}/returned`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ returnReason: "  Recipient absent  " });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.packet).toMatchObject({
+      id: packet.id.toString(),
+      destinationId: destination.id.toString(),
+      delivererId: null,
+      status: "RETURNED",
+      returnedAt: expect.any(String),
+      returnReason: "Recipient absent",
+    });
+
+    const packetOnDatabase = await prisma.packet.findUnique({
+      where: { id: packet.id.toString() },
+    });
+
+    expect(packetOnDatabase).toMatchObject({
+      id: packet.id.toString(),
+      delivererId: null,
+      status: "RETURNED",
+      returnedAt: expect.any(Date),
+      returnReason: "Recipient absent",
+    });
+
+    expect(response.body.packet.returnedAt).toBe(
+      packetOnDatabase?.returnedAt?.toISOString(),
+    );
+
+    const statusEvents = await prisma.packetStatusEvent.findMany({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(statusEvents).toHaveLength(1);
+    expect(statusEvents[0]).toMatchObject({
+      packetId: packet.id.toString(),
+      fromStatus: "WITHDRAWN",
+      toStatus: "RETURNED",
+      changedById: admin.id.toString(),
+      delivererId: deliverer.id.toString(),
+      reason: "Recipient absent",
+      createdAt: packetOnDatabase?.returnedAt,
+    });
+  });
+
+  it("[POST] /packets/:id/returned - should return 400 when returnReason is blank", async () => {
+    const admin = await userFactory.makePrismaUser({
+      role: Role.create("ADMIN"),
+    });
+    const accessToken = jwt.sign({
+      sub: admin.id.toString(),
+      role: admin.role.value,
+    });
+
+    const deliverer = await userFactory.makePrismaUser({
+      role: Role.create("DELIVERER"),
+    });
+    const recipient = await userFactory.makePrismaUser({
+      role: Role.create("RECIPIENT"),
+    });
+    const destination = await destinationFactory.makePrismaDestination({
+      recipientId: recipient.id,
+    });
+    const packet = await packetFactory.makePrismaPacket({
+      destinationId: destination.id,
+      delivererId: deliverer.id,
+      status: "WITHDRAWN",
+    });
+
+    const response = await request(app.getHttpServer())
+      .post(`/packets/${packet.id.toString()}/returned`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ returnReason: "   " });
+
+    expect(response.statusCode).toBe(400);
+
+    const notificationsCount = await prisma.notification.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(notificationsCount).toBe(0);
+
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(statusEventsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/returned - should return 400 when id is not a valid UUID", async () => {
@@ -169,11 +305,18 @@ describe("Packet Returned Controller (E2E)", () => {
       role: admin.role.value,
     });
 
+    const packetId = randomUUID();
+
     const response = await request(app.getHttpServer())
-      .post(`/packets/${randomUUID()}/returned`)
+      .post(`/packets/${packetId}/returned`)
       .set("Authorization", `Bearer ${accessToken}`);
 
     expect(response.statusCode).toBe(404);
+
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId },
+    });
+    expect(statusEventsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/returned - should return 409 when packet is already returned", async () => {
@@ -206,6 +349,11 @@ describe("Packet Returned Controller (E2E)", () => {
       where: { packetId: packet.id.toString() },
     });
     expect(notificationsCount).toBe(0);
+
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(statusEventsCount).toBe(0);
   });
 
   it("[POST] /packets/:id/returned - should return 409 when packet is still awaiting withdrawal", async () => {
@@ -238,5 +386,10 @@ describe("Packet Returned Controller (E2E)", () => {
       where: { packetId: packet.id.toString() },
     });
     expect(notificationsCount).toBe(0);
+
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(statusEventsCount).toBe(0);
   });
 });

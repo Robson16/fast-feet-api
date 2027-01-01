@@ -2,6 +2,7 @@ import { destinationMaker } from "test/factories/destination/destination-maker";
 import { packetMaker } from "test/factories/packet/packet-maker";
 import { InMemoryDestinationsRepository } from "test/repositories/in-memory-destinations-repository";
 import { InMemoryNotificationsRepository } from "test/repositories/in-memory-notifications-repository";
+import { InMemoryPacketStatusEventsRepository } from "test/repositories/in-memory-packet-status-events-repository";
 import { InMemoryPacketsRepository } from "test/repositories/in-memory-packets-repository";
 import { InMemoryTransactionManager } from "test/repositories/in-memory-transaction-manager";
 import { InMemoryUsersRepository } from "test/repositories/in-memory-users-repository";
@@ -16,6 +17,7 @@ import { PacketUpdateStatusToReturnedUseCase } from "./packet-update-status-to-r
 let inMemoryUsersRepository: InMemoryUsersRepository;
 let inMemoryDestinationsRepository: InMemoryDestinationsRepository;
 let inMemoryPacketsRepository: InMemoryPacketsRepository;
+let inMemoryPacketStatusEventsRepository: InMemoryPacketStatusEventsRepository;
 let inMemoryNotificationsRepository: InMemoryNotificationsRepository;
 let notificationCreateUseCase: NotificationCreateUseCase;
 let inMemoryTransactionManager: InMemoryTransactionManager;
@@ -29,6 +31,8 @@ describe("Return Packet", () => {
       inMemoryUsersRepository,
       inMemoryDestinationsRepository,
     );
+    inMemoryPacketStatusEventsRepository =
+      new InMemoryPacketStatusEventsRepository();
     inMemoryNotificationsRepository = new InMemoryNotificationsRepository();
     notificationCreateUseCase = new NotificationCreateUseCase(
       inMemoryNotificationsRepository,
@@ -37,18 +41,21 @@ describe("Return Packet", () => {
     sut = new PacketUpdateStatusToReturnedUseCase(
       inMemoryPacketsRepository,
       inMemoryDestinationsRepository,
+      inMemoryPacketStatusEventsRepository,
       notificationCreateUseCase,
       inMemoryTransactionManager,
     );
   });
 
-  it("should be able to return a packet and create a notification", async () => {
+  it("should be able to return a packet, preserve previous deliverer in the status event, and create a notification", async () => {
+    const adminId = new UniqueEntityID();
+    const previousDelivererId = new UniqueEntityID();
     const destination = destinationMaker();
     await inMemoryDestinationsRepository.create(destination);
 
     const packet = packetMaker({
       destinationId: destination.id,
-      delivererId: new UniqueEntityID(),
+      delivererId: previousDelivererId,
       status: "WITHDRAWN",
     });
 
@@ -56,13 +63,29 @@ describe("Return Packet", () => {
 
     const result = await sut.execute({
       packetId: packet.id.toString(),
+      changedById: adminId.toString(),
       idempotencyKey: "req-returned-1",
     });
 
     expect(result.isRight()).toBe(true);
-    expect(inMemoryPacketsRepository.items[0]).toMatchObject({
+
+    const updatedPacket = inMemoryPacketsRepository.items[0];
+    expect(updatedPacket).toMatchObject({
       delivererId: undefined,
       status: "RETURNED",
+      returnedAt: expect.any(Date),
+      returnReason: undefined,
+    });
+
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(1);
+    expect(inMemoryPacketStatusEventsRepository.items[0]).toMatchObject({
+      packetId: packet.id,
+      fromStatus: "WITHDRAWN",
+      toStatus: "RETURNED",
+      changedById: adminId,
+      delivererId: previousDelivererId,
+      reason: null,
+      createdAt: updatedPacket.returnedAt,
     });
 
     expect(inMemoryNotificationsRepository.items).toHaveLength(1);
@@ -74,13 +97,53 @@ describe("Return Packet", () => {
     });
   });
 
+  it("should trim and persist optional returnReason on both packet and status event", async () => {
+    const adminId = new UniqueEntityID();
+    const previousDelivererId = new UniqueEntityID();
+    const destination = destinationMaker();
+    await inMemoryDestinationsRepository.create(destination);
+
+    const packet = packetMaker({
+      destinationId: destination.id,
+      delivererId: previousDelivererId,
+      status: "WITHDRAWN",
+    });
+
+    await inMemoryPacketsRepository.create(packet);
+
+    const result = await sut.execute({
+      packetId: packet.id.toString(),
+      changedById: adminId.toString(),
+      returnReason: "  Recipient absent  ",
+    });
+
+    expect(result.isRight()).toBe(true);
+    expect(inMemoryPacketsRepository.items[0]).toMatchObject({
+      delivererId: undefined,
+      status: "RETURNED",
+      returnedAt: expect.any(Date),
+      returnReason: "Recipient absent",
+    });
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(1);
+    expect(inMemoryPacketStatusEventsRepository.items[0]).toMatchObject({
+      packetId: packet.id,
+      fromStatus: "WITHDRAWN",
+      toStatus: "RETURNED",
+      changedById: adminId,
+      delivererId: previousDelivererId,
+      reason: "Recipient absent",
+    });
+  });
+
   it("should not be able to return a non existing packet", async () => {
     const result = await sut.execute({
       packetId: "non-existing-packet-id",
+      changedById: new UniqueEntityID().toString(),
     });
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -94,10 +157,12 @@ describe("Return Packet", () => {
 
     const result = await sut.execute({
       packetId: packet.id.toString(),
+      changedById: new UniqueEntityID().toString(),
     });
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -111,10 +176,12 @@ describe("Return Packet", () => {
 
     const result = await sut.execute({
       packetId: packet.id.toString(),
+      changedById: new UniqueEntityID().toString(),
     });
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -128,10 +195,12 @@ describe("Return Packet", () => {
 
     const result = await sut.execute({
       packetId: packet.id.toString(),
+      changedById: new UniqueEntityID().toString(),
     });
 
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(NotAllowedError);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 });

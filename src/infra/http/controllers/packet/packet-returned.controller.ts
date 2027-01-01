@@ -1,19 +1,20 @@
 import {
   BadRequestException,
+  Body,
   ConflictException,
   Controller,
+  Headers,
   HttpCode,
   NotFoundException,
   Param,
   Post,
 } from "@nestjs/common";
-import { Headers } from "@nestjs/common";
-import { ApiHeader } from "@nestjs/swagger";
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiHeader,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -25,11 +26,15 @@ import {
 import { NotAllowedError } from "@/core/errors/not-allowed-error";
 import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
 import { PacketUpdateStatusToReturnedUseCase } from "@/domain/order/application/use-cases/packet-update-status-to-returned.usecase";
+import { CurrentUser } from "@/infra/auth/current-user-decorator";
+import { UserPayload } from "@/infra/auth/jwt.strategy";
 import { Roles } from "@/infra/auth/roles-decorator";
 import { PacketEnvelopeResponseDto } from "@/infra/http/dtos/packet-response.dto";
 import { ZodValidationPipe } from "@/infra/http/pipes/zod-validation-pipe";
 import { PacketPresenter } from "@/infra/http/presenters/packet-presenter";
 import {
+  PacketReturnedBodySchema,
+  packetReturnedBodySchema,
   PacketReturnedParamsSchema,
   packetReturnedParamsSchema,
 } from "@/infra/http/schemas/packet-returned.schema";
@@ -71,14 +76,19 @@ export class PacketReturnedController {
       "Optional key to ensure idempotency when creating a notification for this status transition.",
   })
   async handle(
+    @CurrentUser() user: UserPayload,
     @Param(new ZodValidationPipe(packetReturnedParamsSchema))
     params: PacketReturnedParamsSchema,
+    @Body(new ZodValidationPipe(packetReturnedBodySchema))
+    body?: PacketReturnedBodySchema,
     @Headers("idempotency-key") idempotencyKey?: string,
   ) {
     const normalizedIdempotencyKey = idempotencyKey?.trim() || undefined;
 
     const result = await this.packetUpdateStatusToReturned.execute({
       packetId: params.id,
+      changedById: user.sub,
+      returnReason: body?.returnReason,
       idempotencyKey: normalizedIdempotencyKey,
     });
 
