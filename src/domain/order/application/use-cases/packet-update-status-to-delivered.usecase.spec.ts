@@ -3,6 +3,7 @@ import { packetMaker } from "test/factories/packet/packet-maker";
 import { userMaker } from "test/factories/user/user-maker";
 import { InMemoryDestinationsRepository } from "test/repositories/in-memory-destinations-repository";
 import { InMemoryNotificationsRepository } from "test/repositories/in-memory-notifications-repository";
+import { InMemoryPacketStatusEventsRepository } from "test/repositories/in-memory-packet-status-events-repository";
 import { InMemoryPacketsRepository } from "test/repositories/in-memory-packets-repository";
 import { InMemoryTransactionManager } from "test/repositories/in-memory-transaction-manager";
 import { InMemoryUsersRepository } from "test/repositories/in-memory-users-repository";
@@ -19,6 +20,7 @@ import { PacketUpdateStatusToDeliveredUseCase } from "./packet-update-status-to-
 let inMemoryUsersRepository: InMemoryUsersRepository;
 let inMemoryDestinationsRepository: InMemoryDestinationsRepository;
 let inMemoryPacketsRepository: InMemoryPacketsRepository;
+let inMemoryPacketStatusEventsRepository: InMemoryPacketStatusEventsRepository;
 let inMemoryNotificationsRepository: InMemoryNotificationsRepository;
 let notificationCreateUseCase: NotificationCreateUseCase;
 let inMemoryTransactionManager: InMemoryTransactionManager;
@@ -35,6 +37,8 @@ describe("Deliver Packet", () => {
       inMemoryUsersRepository,
       inMemoryDestinationsRepository,
     );
+    inMemoryPacketStatusEventsRepository =
+      new InMemoryPacketStatusEventsRepository();
     inMemoryNotificationsRepository = new InMemoryNotificationsRepository();
     notificationCreateUseCase = new NotificationCreateUseCase(
       inMemoryNotificationsRepository,
@@ -45,12 +49,13 @@ describe("Deliver Packet", () => {
       inMemoryPacketsRepository,
       fakeStorageProvider,
       inMemoryDestinationsRepository,
+      inMemoryPacketStatusEventsRepository,
       notificationCreateUseCase,
       inMemoryTransactionManager,
     );
   });
 
-  it("should be able to deliver a packet with a valid photo and create a notification", async () => {
+  it("should be able to deliver a packet with a valid photo, record a status event, and create a notification", async () => {
     const destination = destinationMaker();
     await inMemoryDestinationsRepository.create(destination);
 
@@ -76,16 +81,31 @@ describe("Deliver Packet", () => {
 
     expect(result.isRight()).toBe(true);
     expect(fakeStorageProvider.items).toHaveLength(1);
-    expect(inMemoryPacketsRepository.items[0]).toMatchObject({
+
+    const updatedPacket = inMemoryPacketsRepository.items[0];
+    expect(updatedPacket).toMatchObject({
       delivererId: deliverer.id,
       status: "DELIVERED",
       deliveryPhotoKey: fakeStorageProvider.items[0].key,
       deliveryPhotoMimeType: "image/jpeg",
       deliveryPhotoSize: validJpegBuffer.length,
     });
-    expect(
-      inMemoryPacketsRepository.items[0].deliveryPhotoUploadedAt,
-    ).toBeInstanceOf(Date);
+    expect(updatedPacket.deliveredAt).toBeInstanceOf(Date);
+    expect(updatedPacket.deliveryPhotoUploadedAt).toBeInstanceOf(Date);
+    expect(updatedPacket.deliveryPhotoUploadedAt).toEqual(
+      updatedPacket.deliveredAt,
+    );
+
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(1);
+    expect(inMemoryPacketStatusEventsRepository.items[0]).toMatchObject({
+      packetId: packet.id,
+      fromStatus: "WITHDRAWN",
+      toStatus: "DELIVERED",
+      changedById: deliverer.id,
+      delivererId: deliverer.id,
+      reason: null,
+      createdAt: updatedPacket.deliveredAt,
+    });
 
     expect(inMemoryNotificationsRepository.items).toHaveLength(1);
     expect(inMemoryNotificationsRepository.items[0]).toMatchObject({
@@ -111,6 +131,7 @@ describe("Deliver Packet", () => {
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
     expect(fakeStorageProvider.items).toHaveLength(0);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -136,6 +157,7 @@ describe("Deliver Packet", () => {
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(ResourceNotFoundError);
     expect(fakeStorageProvider.items).toHaveLength(0);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -161,6 +183,7 @@ describe("Deliver Packet", () => {
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(UnavailablePacketError);
     expect(fakeStorageProvider.items).toHaveLength(0);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -186,6 +209,7 @@ describe("Deliver Packet", () => {
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(UnavailablePacketError);
     expect(fakeStorageProvider.items).toHaveLength(0);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -212,6 +236,7 @@ describe("Deliver Packet", () => {
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(NotAllowedError);
     expect(fakeStorageProvider.items).toHaveLength(0);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -241,6 +266,7 @@ describe("Deliver Packet", () => {
     expect(result.isLeft()).toBe(true);
     expect(result.value).toBeInstanceOf(InvalidDeliveryPhotoError);
     expect(fakeStorageProvider.items).toHaveLength(0);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -271,7 +297,9 @@ describe("Deliver Packet", () => {
     ).rejects.toThrow("Storage upload failed");
 
     expect(inMemoryPacketsRepository.items[0].status).toBe("WITHDRAWN");
+    expect(inMemoryPacketsRepository.items[0].deliveredAt).toBeUndefined();
     expect(inMemoryPacketsRepository.items[0].deliveryPhotoKey).toBeUndefined();
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
     expect(inMemoryNotificationsRepository.items).toHaveLength(0);
   });
 
@@ -303,6 +331,42 @@ describe("Deliver Packet", () => {
         },
       }),
     ).rejects.toThrow("Database write failed");
+
+    expect(fakeStorageProvider.items).toHaveLength(0);
+    expect(fakeStorageProvider.deletedKeys).toHaveLength(1);
+    expect(inMemoryPacketStatusEventsRepository.items).toHaveLength(0);
+    expect(inMemoryNotificationsRepository.items).toHaveLength(0);
+  });
+
+  it("should delete uploaded photo from storage if recording status event fails", async () => {
+    const destination = destinationMaker();
+    await inMemoryDestinationsRepository.create(destination);
+
+    const deliverer = userMaker();
+
+    const packet = packetMaker({
+      destinationId: destination.id,
+      delivererId: deliverer.id,
+      status: "WITHDRAWN",
+    });
+
+    await inMemoryPacketsRepository.create(packet);
+
+    vi.spyOn(
+      inMemoryPacketStatusEventsRepository,
+      "create",
+    ).mockRejectedValueOnce(new Error("Status event write failed"));
+
+    await expect(
+      sut.execute({
+        delivererId: deliverer.id.toString(),
+        packetId: packet.id.toString(),
+        photo: {
+          fileName: "proof.jpg",
+          body: validJpegBuffer,
+        },
+      }),
+    ).rejects.toThrow("Status event write failed");
 
     expect(fakeStorageProvider.items).toHaveLength(0);
     expect(fakeStorageProvider.deletedKeys).toHaveLength(1);

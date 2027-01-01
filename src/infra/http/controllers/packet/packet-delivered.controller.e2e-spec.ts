@@ -101,17 +101,47 @@ describe("Deliver Packet (E2E)", () => {
       readAt: null,
     });
 
+    expect(response.body.packet).toMatchObject({
+      id: packet.id.toString(),
+      destinationId: destination.id.toString(),
+      delivererId: deliverer.id.toString(),
+      status: "DELIVERED",
+      deliveredAt: expect.any(String),
+    });
+
     const packetOnDatabase = await prisma.packet.findUnique({
       where: { id: packet.id.toString() },
     });
 
     expect(packetOnDatabase).toMatchObject({
       status: "DELIVERED",
+      deliveredAt: expect.any(Date),
       deliveryPhotoKey: fakeStorageProvider.items[0].key,
       deliveryPhotoMimeType: "image/jpeg",
       deliveryPhotoSize: validJpegBuffer.length,
     });
     expect(packetOnDatabase?.deliveryPhotoUploadedAt).toBeInstanceOf(Date);
+    expect(packetOnDatabase?.deliveryPhotoUploadedAt).toEqual(
+      packetOnDatabase?.deliveredAt,
+    );
+    expect(response.body.packet.deliveredAt).toBe(
+      packetOnDatabase?.deliveredAt?.toISOString(),
+    );
+
+    const statusEvents = await prisma.packetStatusEvent.findMany({
+      where: { packetId: packet.id.toString() },
+    });
+
+    expect(statusEvents).toHaveLength(1);
+    expect(statusEvents[0]).toMatchObject({
+      packetId: packet.id.toString(),
+      fromStatus: "WITHDRAWN",
+      toStatus: "DELIVERED",
+      changedById: deliverer.id.toString(),
+      delivererId: deliverer.id.toString(),
+      reason: null,
+      createdAt: packetOnDatabase?.deliveredAt,
+    });
   });
 
   test("[POST] /packets/:id/delivered - returns 400 when photo is missing", async () => {
@@ -146,6 +176,10 @@ describe("Deliver Packet (E2E)", () => {
       where: { packetId: packet.id.toString() },
     });
     expect(notificationsCount).toBe(0);
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(statusEventsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 400 when file is not a valid image", async () => {
@@ -181,6 +215,10 @@ describe("Deliver Packet (E2E)", () => {
       where: { packetId: packet.id.toString() },
     });
     expect(notificationsCount).toBe(0);
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(statusEventsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 413 when file exceeds 5 MB", async () => {
@@ -221,6 +259,10 @@ describe("Deliver Packet (E2E)", () => {
       where: { packetId: packet.id.toString() },
     });
     expect(notificationsCount).toBe(0);
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(statusEventsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 401 when unauthenticated", async () => {
@@ -285,6 +327,10 @@ describe("Deliver Packet (E2E)", () => {
       where: { packetId: packet.id.toString() },
     });
     expect(notificationsCount).toBe(0);
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(statusEventsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 404 when packet does not exist", async () => {
@@ -297,12 +343,18 @@ describe("Deliver Packet (E2E)", () => {
       role: deliverer.role.value,
     });
 
+    const packetId = randomUUID();
+
     const response = await request(app.getHttpServer())
-      .post(`/packets/${randomUUID()}/delivered`)
+      .post(`/packets/${packetId}/delivered`)
       .set("Authorization", `Bearer ${accessToken}`)
       .attach("file", validJpegBuffer, "proof.jpg");
 
     expect(response.statusCode).toBe(404);
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId },
+    });
+    expect(statusEventsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 409 when packet is not WITHDRAWN", async () => {
@@ -337,6 +389,10 @@ describe("Deliver Packet (E2E)", () => {
       where: { packetId: packet.id.toString() },
     });
     expect(notificationsCount).toBe(0);
+    const statusEventsCount = await prisma.packetStatusEvent.count({
+      where: { packetId: packet.id.toString() },
+    });
+    expect(statusEventsCount).toBe(0);
   });
 
   test("[POST] /packets/:id/delivered - returns 400 for invalid UUID", async () => {

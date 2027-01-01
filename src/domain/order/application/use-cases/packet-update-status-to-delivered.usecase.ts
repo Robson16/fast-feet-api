@@ -3,17 +3,20 @@ import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 
 import { Either, left, right } from "@/core/either";
+import { UniqueEntityID } from "@/core/entities/unique-entity-id";
 import { NotAllowedError } from "@/core/errors/not-allowed-error";
 import { ResourceNotFoundError } from "@/core/errors/resource-not-found-error";
 import { TransactionManager } from "@/core/repositories/transaction-manager";
 import { NotificationCreateUseCase } from "@/domain/notification/application/use-cases/notification-create.usecase";
 import { DestinationsRepository } from "@/domain/order/application/repositories/destinations-repository";
+import { PacketStatusEventsRepository } from "@/domain/order/application/repositories/packet-status-events-repository";
 import { PacketsRepository } from "@/domain/order/application/repositories/packets-repository";
 import { StorageProvider } from "@/domain/order/application/storage/storage-provider";
 import { validateDeliveryPhoto } from "@/domain/order/application/storage/validate-delivery-photo";
 import { InvalidDeliveryPhotoError } from "@/domain/order/application/use-cases/errors/invalid-delivery-photo-error";
 import { UnavailablePacketError } from "@/domain/order/application/use-cases/errors/unavailable-packet-error";
 import { Packet } from "@/domain/order/enterprise/entities/packet";
+import { PacketStatusEvent } from "@/domain/order/enterprise/entities/packet-status-event";
 
 interface PacketUpdateStatusToDeliveredUseCaseRequest {
   delivererId: string;
@@ -41,6 +44,7 @@ export class PacketUpdateStatusToDeliveredUseCase {
     private packetsRepository: PacketsRepository,
     private storageProvider: StorageProvider,
     private destinationsRepository: DestinationsRepository,
+    private packetStatusEventsRepository: PacketStatusEventsRepository,
     private notificationCreateUseCase: NotificationCreateUseCase,
     private transactionManager: TransactionManager,
   ) {}
@@ -95,11 +99,26 @@ export class PacketUpdateStatusToDeliveredUseCase {
       body: photo.body,
     });
 
+    const fromStatus = packet.status;
+    const deliveredAt = new Date();
+    const delivererUniqueId = new UniqueEntityID(delivererId);
+
     packet.status = "DELIVERED";
+    packet.deliveredAt = deliveredAt;
     packet.deliveryPhotoKey = key;
     packet.deliveryPhotoMimeType = validation.mimeType;
     packet.deliveryPhotoSize = validation.size;
-    packet.deliveryPhotoUploadedAt = new Date();
+    packet.deliveryPhotoUploadedAt = deliveredAt;
+
+    const packetStatusEvent = PacketStatusEvent.create({
+      packetId: packet.id,
+      fromStatus,
+      toStatus: packet.status,
+      changedById: delivererUniqueId,
+      delivererId: delivererUniqueId,
+      reason: null,
+      createdAt: deliveredAt,
+    });
 
     const notificationIdempotencyKey =
       idempotencyKey ??
@@ -108,6 +127,7 @@ export class PacketUpdateStatusToDeliveredUseCase {
     try {
       await this.transactionManager.run(async () => {
         await this.packetsRepository.save(packet);
+        await this.packetStatusEventsRepository.create(packetStatusEvent);
 
         await this.notificationCreateUseCase.execute({
           recipientId: destination.recipientId.toString(),
